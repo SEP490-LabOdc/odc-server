@@ -1,0 +1,59 @@
+name: Bug Report
+description: Report a reproducible bug or behavioral regression in odc-server
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected Module
+      options:
+        - shared/odc-common
+        - shared/odc-common-lib
+        - infrastructure/api-gateway
+        - infrastructure/eureka-server
+        - infrastructure/config-server
+        - infrastructure/email-service
+        - infrastructure/file-service
+        - domain-services/user-service
+        - domain-services/company-service
+        - domain-services/checklist-service
+        - domain-services/project-service
+        - domain-services/notification-service
+        - domain-services/payment-service
+        - domain-services/operation-service
+        - Multiple / Unknown
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options: [Critical, High, Medium, Low]
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem Description
+      placeholder: What is broken, and which file/endpoint/event is involved?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce & Evidence
+      placeholder: Endpoint, request shape (redact secrets/PII), logs, or failing test
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior & Acceptance Criteria
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Compatibility / Contract Constraints
+      placeholder: REST/gRPC/Kafka/DB invariants that must remain unchanged

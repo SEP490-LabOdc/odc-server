@@ -1,0 +1,76 @@
+name: Security Finding
+description: Track a security vulnerability or hardening task (NEVER paste real secrets!)
+title: "[Security]: "
+labels: ["security"]
+body:
+  - type: markdown
+    attributes:
+      value: "**WARNING:** Never paste real passwords, tokens, keys, hashes, or service account files into GitHub issues. Cite file paths and key names only. For active exploitable Critical/High vulnerabilities, use private disclosure / GitHub Security Advisories instead of a public issue."
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected Module / Surface
+      options:
+        - shared/odc-common
+        - shared/odc-common-lib
+        - infrastructure/api-gateway
+        - infrastructure/eureka-server
+        - infrastructure/config-server
+        - infrastructure/email-service
+        - infrastructure/file-service
+        - domain-services/user-service
+        - domain-services/company-service
+        - domain-services/checklist-service
+        - domain-services/project-service
+        - domain-services/notification-service
+        - domain-services/payment-service
+        - domain-services/operation-service
+        - docker/ / docker/traefik/
+        - .github/workflows/
+        - Cross-service
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options: [Critical, High, Medium, Low, Info]
+    validations:
+      required: true
+  - type: dropdown
+    id: verification_status
+    attributes:
+      label: Verification Status
+      options:
+        - Confirmed
+        - Hypothesis
+    validations:
+      required: true
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: Confidence
+      options:
+        - High
+        - Medium
+        - Low
+    validations:
+      required: true
+  - type: input
+    id: standard
+    attributes:
+      label: OWASP / CWE / CVE Reference
+      placeholder: e.g., OWASP A01 / API1:2023 / CWE-639
+  - type: textarea
+    id: details
+    attributes:
+      label: Redacted Evidence & Impact
+      placeholder: File path, line/key, attack scenario, and impact (NO secret values)
+    validations:
+      required: true
+  - type: textarea
+    id: mitigation
+    attributes:
+      label: Recommended Mitigation & Verification Strategy
+    validations:
+      required: true

@@ -1,0 +1,56 @@
+name: Performance Improvement
+description: Report a measured or suspected performance bottleneck in odc-server
+title: "[Perf]: "
+labels: ["performance"]
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected Module
+      options:
+        - shared/odc-common
+        - shared/odc-common-lib
+        - infrastructure/api-gateway
+        - infrastructure/eureka-server
+        - infrastructure/config-server
+        - infrastructure/email-service
+        - infrastructure/file-service
+        - domain-services/user-service
+        - domain-services/company-service
+        - domain-services/checklist-service
+        - domain-services/project-service
+        - domain-services/notification-service
+        - domain-services/payment-service
+        - domain-services/operation-service
+        - Cross-service
+    validations:
+      required: true
+  - type: dropdown
+    id: evidence_type
+    attributes:
+      label: Evidence Classification
+      options:
+        - Confirmed (measured)
+        - Hypothesis (static analysis)
+    validations:
+      required: true
+  - type: textarea
+    id: bottleneck
+    attributes:
+      label: Hot Path, Location & Evidence
+      placeholder: Endpoint/scheduler/query, file path, query count or latency baseline if measured
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Measurement / Optimization
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Success Criteria & Trade-offs
+      placeholder: Target metric, freshness/caching trade-offs, rollback notes
+    validations:
+      required: true

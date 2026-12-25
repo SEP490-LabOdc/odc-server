@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: AI Agent Architecture & Contributor Docs
+    url: https://github.com/SEP490-LabOdc/odc-server/blob/main/docs/ai/README.md
+    about: Consult repository conventions, ADRs, and technical debt process before opening a task.
