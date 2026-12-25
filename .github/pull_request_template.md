@@ -1,15 +1,16 @@
 ## Summary
 <!-- What changed and why? -->
 
-## Related Issue / Task
-<!-- e.g., Closes #123 | TD-005 | ADR-0002 -->
+## Related Issue / Task & Lifecycle
+<!-- e.g., Closes #123 | TD-010 | ADR-0002 | Lifecycle: PROPOSED -> DISCUSSION -> ACCEPTED -> IMPLEMENTED -> VERIFIED -->
 
 ## Change Type
-- [ ] Bug fix
-- [ ] Feature
-- [ ] Refactoring
-- [ ] Performance improvement
-- [ ] Security improvement
+- [ ] Governance / Review Report / AI Documentation *(no application code changes)*
+- [ ] Bug fix *(human-implemented)*
+- [ ] Feature *(human-implemented)*
+- [ ] Refactoring *(human-implemented)*
+- [ ] Performance improvement *(human-implemented)*
+- [ ] Security improvement *(human-implemented)*
 - [ ] Documentation
 - [ ] Infrastructure
 
@@ -29,19 +30,21 @@
 - [ ] `domain-services/notification-service`
 - [ ] `domain-services/payment-service`
 - [ ] `domain-services/operation-service`
-- [ ] `docker/` / `.github/` / `odc-parent/` / `.agents/` / `docs/ai/`
+- [ ] `perf-tests/` *(isolated performance test artifacts only)*
+- [ ] `.agents/` / `docs/ai/` / `AGENTS.md` / `.github/ISSUE_TEMPLATE/` / `.github/pull_request_template.md` *(governance-only)*
+- [ ] `docker/` / `.github/workflows/` / `odc-parent/` *(human-only)*
 
-## Implementation Details
-<!-- Significant technical changes, design decisions, and non-obvious trade-offs -->
+## Implementation / Governance Details
+<!-- Significant technical changes, governance findings, design decisions, and non-obvious trade-offs -->
 
 ## Architecture Impact
-<!-- Service boundaries, shared-lib changes, ADR link if applicable, or "None" -->
+<!-- Service boundaries, shared-lib changes, scalability, ADR link if applicable, or "None" -->
 
 ## Security Impact
-<!-- Auth/RBAC (`Role` enum), BOLA/IDOR, input validation, PayOS/OTP/S3, secrets, or "None" -->
+<!-- Auth/RBAC (`Role` enum), BOLA/IDOR, DoS/resource exhaustion, PayOS/OTP/S3, secrets, or "None" -->
 
 ## Performance Impact
-<!-- DB queries/indexes, N+1, gRPC `ManagedChannel`, Kafka/outbox schedulers, caching, or "None" -->
+<!-- DB queries/indexes, N+1, gRPC `ManagedChannel`, Kafka/outbox schedulers, caching, SLO/percentile evidence, or "None" -->
 
 ## Breaking Changes
 <!-- REST (`ApiResponse`), gRPC `.proto`, Kafka schemas, config env vars, or "None" -->
@@ -49,10 +52,11 @@
 ## Database Changes
 <!-- Entity/schema changes, `ddl-auto` impact, migrations/backfill plan, or "None" -->
 
-## Testing
+## Testing & Verification
 <!-- List exact commands executed and honest status: Passed / Failed / Not executed / Not applicable -->
 | Command / Check | Status | Notes |
 | :--- | :--- | :--- |
+| `./.agents/scripts/validate-architecture.sh` | | |
 | `./.agents/scripts/targeted-maven-check.sh <module> test-compile` | | |
 | `./.agents/scripts/targeted-maven-check.sh <module> test` | | |
 | `./.agents/scripts/secret-scan.sh --changed` | | |
@@ -60,15 +64,15 @@
 ## Verification Evidence
 <!-- Relevant concise logs, test counts, measurements, or screenshots (NEVER paste secrets) -->
 
-## Risk and Rollback
-<!-- Deployment risks and exact rollback steps (note: `ci-cd.yml` runs on push to `main`) -->
+## Known Limitations, Risk & Rollback
+<!-- Remaining limitations, deployment risks, and exact rollback steps (note: `ci-cd.yml` runs on push to `main`) -->
 
 ## Checklist
-- [ ] Changes follow project conventions.
+- [ ] Changes follow project conventions and governance boundaries.
+- [ ] Governance-only PRs contain **zero application source/test/build/infra changes** and are clearly labeled.
 - [ ] Existing behavior is preserved or approved changes are documented.
-- [ ] Security implications reviewed.
-- [ ] Performance implications reviewed.
-- [ ] Relevant tests completed.
+- [ ] Security and performance implications reviewed.
+- [ ] Relevant verification checks completed honestly.
 - [ ] Documentation updated where necessary.
-- [ ] No secrets introduced.
-- [ ] No unrelated changes included.
+- [ ] No secrets introduced; no unrelated changes included.
+- [ ] Human review & merge required (AI must never approve or merge PRs).

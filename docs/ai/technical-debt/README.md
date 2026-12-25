@@ -23,12 +23,14 @@ Priority Score = (R * 3 + I * 2 + D) / E
 | **P3 (Low)** | < 4.0 | Backlog / bundle with adjacent approved work |
 
 ## 3. Status Lifecycle
-`Open` → `Triaged` → `Planned` → `In Progress` → `Verified` → `Closed` (or `Deferred` with documented rationale).
+Maps onto the repository-wide governance lifecycle:
+`PROPOSED` (`Open`/`Triaged`) → `DISCUSSION` → `ACCEPTED` (`Planned`) → `IMPLEMENTED` *(human only)* → `VERIFIED` (`Closed`, or `Deferred` with documented rationale).
 
 ## 4. Required Fields
 Every entry in [TECH_DEBT_REGISTER.md](TECH_DEBT_REGISTER.md) must record:
-Unique ID (`TD-NNN`), Category, Affected Module, Description, Evidence (file paths / locations, **zero secret literals**), Severity, Impact, Recommended Action, Estimated Complexity, Dependencies, and Status.
+Unique ID (`TD-NNN`), Category, Affected Module, Description, Evidence (file paths / locations / measured metrics, **zero secret literals**), Severity, Impact, Recommended Action, Estimated Complexity, Dependencies, and Status.
 
 ## 5. Governance
-- Setup tasks and unrelated feature PRs **log** debt items; they do **not** opportunistically fix them.
-- Moving an item to `In Progress` requires an 8-field refactoring brief (see `.agents/rules/refactoring-safety.md`) and explicit approval for major items.
+- Reviews, audits, and performance tests **log** debt items (and publish deduplicated GitHub Issues); AI **never** modifies application code to fix debt.
+- Moving a refactoring item to `ACCEPTED` requires an 8-field refactoring brief (see `.agents/rules/refactoring-safety.md`) for human implementation.
+- Recurring performance bottlenecks should link to empirical findings from `/workflow-performance-testing` where available.

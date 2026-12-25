@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Validates the odc-server AI Agent Engineering Architecture:
+# Validates the odc-server AI Engineering Governance Assistant Architecture:
 #   - AGENTS.md size (< 24,000 bytes) & rules token budget (< 20,000 tokens est.)
 #   - .agents/hooks.json schema, script existence/executability, and dry-run protojson output
-#   - Isolated Stop-hook tests (untracked subdir, subdir CWD, Setext H1, continuationActive)
-#   - All .agents/skills/*/SKILL.md frontmatter (real YAML parse) and required sections
-#   - .github/pull_request_template.md and .github/ISSUE_TEMPLATE/*.yml (real YAML parse + schema)
+#   - Governance write allowlist enforcement (pre-edit, pre-command, stop hooks)
+#   - Dynamic git commit / push / gh pr create governance-only diff checks in isolated temp repo
+#   - All 18 core skills + 9 workflow skills frontmatter (YAML parse) & required headings
+#   - Absence of retired implementation skills/workflows/agents
+#   - 11 governance agent specs & permission declarations (only github-coordinator write-enabled)
+#   - Conflicting implementation instruction scan across active governance files
+#   - .github/pull_request_template.md and .github/ISSUE_TEMPLATE/*.yml (YAML parse + schema)
 #   - Internal relative markdown links across AGENTS.md, docs/ai/, and .agents/
 
 SCRIPT_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -45,7 +49,6 @@ def fail(msg):
     print(f"[FAIL] {msg}")
 
 def parse_yaml_text(text):
-    # Try PyYAML, then Ruby Psych, then yq
     try:
         import yaml
         return yaml.safe_load(text), "PyYAML"
@@ -97,7 +100,6 @@ if est_tokens < 20_000:
 else:
     fail(f"Rules bundle too large: {total_rule_bytes} bytes (~{est_tokens} est. tokens >= 20,000 budget)")
 
-# Ensure no duplicate .agent/ tree
 if os.path.exists(os.path.join(repo_root, ".agent")):
     fail("Duplicate .agent/ directory exists; consolidate into .agents/")
 else:
@@ -189,7 +191,7 @@ def run_hook(rel_script, payload):
     except Exception as e:
         return None, f"invalid JSON stdout: {res.stdout!r} ({e})"
 
-# Dry-run SessionStart (validate nested protojson shape)
+# Dry-run SessionStart
 out, err = run_hook("hooks/session-context-check.sh", {"cwd": repo_root, "hookEventName": "SessionStart"})
 valid_ss = (
     not err
@@ -198,25 +200,31 @@ valid_ss = (
     and isinstance(out["injectSteps"], list)
     and len(out["injectSteps"]) == 1
     and isinstance(out["injectSteps"][0].get("systemMessage"), dict)
-    and isinstance(out["injectSteps"][0]["systemMessage"].get("systemMessage"), str)
-    and bool(out["injectSteps"][0]["systemMessage"]["systemMessage"].strip())
+    and "Governance Assistant" in out["injectSteps"][0]["systemMessage"].get("systemMessage", "")
 )
 if not valid_ss:
     fail(f"SessionStart dry-run failed: out={out} err={err}")
 else:
-    ok("Hook dry-run: session-context-check.sh (nested protojson valid)")
+    ok("Hook dry-run: session-context-check.sh (governance-only protojson valid)")
 
-# Dry-run PreEdit
+# Dry-run PreEdit (Governance Write Allowlist)
 fake_aws = "AK" + "IA" + "0123456789ABCDEF"
 edit_cases = [
-    ("allow normal java", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/Foo.java", "CodeContent": "class Foo {}"}}}, "allow"),
+    ("allow docs/ai md", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/docs/ai/report.md", "CodeContent": "# Report"}}}, "allow"),
+    ("allow AGENTS.md", {"toolCall": {"name": "replace_file_content", "args": {"TargetFile": f"{repo_root}/AGENTS.md", "ReplacementContent": "x"}}}, "allow"),
+    ("allow artifact outside repo", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": "/tmp/outside-artifact.md", "CodeContent": "ok"}}}, "allow"),
+    ("deny app java source", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/domain-services/user-service/src/main/java/Foo.java", "CodeContent": "class Foo {}"}}}, "deny"),
+    ("deny app test source", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/domain-services/user-service/src/test/java/BarTest.java", "CodeContent": "class BarTest {}"}}}, "deny"),
+    ("deny odc-parent pom.xml", {"toolCall": {"name": "replace_file_content", "args": {"TargetFile": f"{repo_root}/odc-parent/pom.xml", "ReplacementContent": "x"}}}, "deny"),
+    ("deny docker compose", {"toolCall": {"name": "replace_file_content", "args": {"TargetFile": f"{repo_root}/docker/./docker-compose.api.yml", "ReplacementContent": "x"}}}, "deny"),
+    ("deny github workflow", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/.github/workflows/ci-cd.yml", "CodeContent": "x"}}}, "deny"),
+    ("deny .coderabbit.yaml", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/.coderabbit.yaml", "CodeContent": "x"}}}, "deny"),
     ("deny .env", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/docker/.env", "CodeContent": "X=1"}}}, "deny"),
     ("deny .ENV uppercase", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/docker/.ENV", "CodeContent": "X=1"}}}, "deny"),
-    ("allow .env.example", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/docker/.env.example", "CodeContent": "X="}}}, "allow"),
-    ("deny secret literal", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/Foo.java", "CodeContent": fake_aws}}}, "deny"),
+    ("deny secret literal in docs/ai", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/docs/ai/leak.md", "CodeContent": fake_aws}}}, "deny"),
     ("deny .git/config", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/.git/config", "CodeContent": "x"}}}, "deny"),
-    ("force_ask normalized compose", {"toolCall": {"name": "replace_file_content", "args": {"TargetFile": f"{repo_root}/docker/./docker-compose.api.yml", "ReplacementContent": "x"}}}, "force_ask"),
     ("force_ask hooks.json", {"toolCall": {"name": "replace_file_content", "args": {"TargetFile": f"{repo_root}/.agents/hooks.json", "ReplacementContent": "{}"}}}, "force_ask"),
+    ("force_ask perf-tests script", {"toolCall": {"name": "write_to_file", "args": {"TargetFile": f"{repo_root}/perf-tests/load.js", "CodeContent": "export default function() {}"}}}, "force_ask"),
 ]
 for label, payload, expected in edit_cases:
     out, err = run_hook("hooks/pre-edit-safety-guard.sh", payload)
@@ -225,13 +233,24 @@ for label, payload, expected in edit_cases:
     else:
         ok(f"Hook dry-run pre-edit ({label} -> {expected})")
 
-# Dry-run PreCommand
+# Dry-run PreCommand (static + isolated git temp repo)
 cmd_cases = [
     ("allow git status", {"toolCall": {"name": "run_command", "args": {"CommandLine": "git status"}}}, "allow"),
-    ("force_ask git -C push", {"toolCall": {"name": "run_command", "args": {"CommandLine": "git -C /tmp/r push origin main"}}}, "force_ask"),
+    ("allow gh issue create", {"toolCall": {"name": "run_command", "args": {"CommandLine": "gh issue create -R SEP490-LabOdc/odc-server --title x --body y"}}}, "allow"),
+    ("allow gh pr review --comment", {"toolCall": {"name": "run_command", "args": {"CommandLine": "gh pr review 1 --comment --body ok"}}}, "allow"),
+    ("allow gh pr review --request-changes", {"toolCall": {"name": "run_command", "args": {"CommandLine": "gh pr review 1 --request-changes --body fix"}}}, "allow"),
+    ("deny gh pr merge", {"toolCall": {"name": "run_command", "args": {"CommandLine": "gh pr merge 1"}}}, "deny"),
+    ("deny gh pr review --approve", {"toolCall": {"name": "run_command", "args": {"CommandLine": "gh pr review 1 --approve"}}}, "deny"),
+    ("deny gh pr review -a", {"toolCall": {"name": "run_command", "args": {"CommandLine": "gh pr review 1 -a"}}}, "deny"),
+    ("deny gh release create", {"toolCall": {"name": "run_command", "args": {"CommandLine": "gh release create v1.0"}}}, "deny"),
+    ("deny gh api merge", {"toolCall": {"name": "run_command", "args": {"CommandLine": "gh api repos/o/r/pulls/1/merge -X PUT"}}}, "deny"),
+    ("deny git push origin main", {"toolCall": {"name": "run_command", "args": {"CommandLine": "git push origin main"}}}, "deny"),
+    ("deny git push --force", {"toolCall": {"name": "run_command", "args": {"CommandLine": "git push --force origin feat/x"}}}, "deny"),
+    ("deny docker push", {"toolCall": {"name": "run_command", "args": {"CommandLine": "docker push img:tag"}}}, "deny"),
+    ("deny shell write app dir", {"toolCall": {"name": "run_command", "args": {"CommandLine": "echo x > domain-services/user-service/a.java"}}}, "deny"),
     ("force_ask git reset HEAD --hard", {"toolCall": {"name": "run_command", "args": {"CommandLine": "git reset HEAD --hard"}}}, "force_ask"),
     ("force_ask rm -rf .", {"toolCall": {"name": "run_command", "args": {"CommandLine": "rm -rf ."}}}, "force_ask"),
-    ("force_ask gh pr create", {"toolCall": {"name": "run_command", "args": {"CommandLine": "gh pr create --title x --body y"}}}, "force_ask"),
+    ("force_ask k6 run", {"toolCall": {"name": "run_command", "args": {"CommandLine": "k6 run perf-tests/smoke.js"}}}, "force_ask"),
 ]
 for label, payload, expected in cmd_cases:
     out, err = run_hook("hooks/pre-command-safety-guard.sh", payload)
@@ -240,55 +259,101 @@ for label, payload, expected in cmd_cases:
     else:
         ok(f"Hook dry-run pre-command ({label} -> {expected})")
 
-# Dry-run Stop (isolated temp git repo verifying untracked subdir, subdir CWD, Setext H1, continuationActive)
+# Dynamic git commit test in isolated temp repo
 with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(["git", "-C", tmp, "init", "-q"], check=True)
-    sub = os.path.join(tmp, "sub")
+    subprocess.run(["git", "-C", tmp, "config", "user.email", "t@example.com"], check=True)
+    subprocess.run(["git", "-C", tmp, "config", "user.name", "Test"], check=True)
+    os.makedirs(os.path.join(tmp, "docs", "ai"), exist_ok=True)
+    with open(os.path.join(tmp, "docs", "ai", "report.md"), "w", encoding="utf-8") as fh:
+        fh.write("# OK\n")
+    subprocess.run(["git", "-C", tmp, "add", "docs/ai/report.md"], check=True)
+    out, err = run_hook("hooks/pre-command-safety-guard.sh", {"toolCall": {"name": "run_command", "args": {"CommandLine": "git commit -m docs", "Cwd": tmp}}})
+    if err or not isinstance(out, dict) or out.get("decision") != "allow":
+        fail(f"pre-command staged governance commit failed: out={out} err={err}")
+    else:
+        ok("Hook dry-run pre-command (staged governance git commit -> allow)")
+
+    os.makedirs(os.path.join(tmp, "domain-services", "user-service"), exist_ok=True)
+    with open(os.path.join(tmp, "domain-services", "user-service", "Hack.java"), "w", encoding="utf-8") as fh:
+        fh.write("class Hack {}\n")
+    subprocess.run(["git", "-C", tmp, "add", "domain-services/user-service/Hack.java"], check=True)
+    out, err = run_hook("hooks/pre-command-safety-guard.sh", {"toolCall": {"name": "run_command", "args": {"CommandLine": "git commit -m bad", "Cwd": tmp}}})
+    if err or not isinstance(out, dict) or out.get("decision") != "deny":
+        fail(f"pre-command staged app commit failed: out={out} err={err}")
+    else:
+        ok("Hook dry-run pre-command (staged app git commit -> deny)")
+
+# Dry-run Stop (isolated temp git repo)
+with tempfile.TemporaryDirectory() as tmp:
+    subprocess.run(["git", "-C", tmp, "init", "-q"], check=True)
+    sub = os.path.join(tmp, "docs", "ai")
     os.makedirs(sub)
-    # Setext H1 only -> must allow (no false positive)
     with open(os.path.join(sub, "doc.md"), "w", encoding="utf-8") as fh:
         fh.write("Summary\n=======\nAll good.\n")
     out, err = run_hook("hooks/stop-completion-gate.sh", {"cwd": tmp, "continuationActive": False, "terminationReason": "NO_TOOL_CALL"})
     if err or not isinstance(out, dict) or out.get("decision") != "allow":
-        fail(f"Stop Setext H1 false positive check failed: out={out} err={err}")
+        fail(f"Stop Setext H1 in docs/ai false positive failed: out={out} err={err}")
     else:
-        ok("Hook dry-run stop (Setext H1 -> allow)")
-    # Conflict marker inside untracked subdir -> must continue
+        ok("Hook dry-run stop (Setext H1 in docs/ai -> allow)")
+
+    app_dir = os.path.join(tmp, "domain-services", "user-service")
+    os.makedirs(app_dir)
+    with open(os.path.join(app_dir, "Hack.java"), "w", encoding="utf-8") as fh:
+        fh.write("class Hack {}\n")
+    out, err = run_hook("hooks/stop-completion-gate.sh", {"cwd": tmp, "continuationActive": False, "terminationReason": "NO_TOOL_CALL"})
+    if err or not isinstance(out, dict) or out.get("decision") != "continue":
+        fail(f"Stop non-governance file detection failed: out={out} err={err}")
+    else:
+        ok("Hook dry-run stop (untracked app file -> continue)")
+
+    os.remove(os.path.join(app_dir, "Hack.java"))
     with open(os.path.join(sub, "conflict.txt"), "w", encoding="utf-8") as fh:
         fh.write("<" * 7 + " HEAD\nfoo\n" + ">" * 7 + " branch\n")
     out, err = run_hook("hooks/stop-completion-gate.sh", {"cwd": tmp, "continuationActive": False, "terminationReason": "NO_TOOL_CALL"})
     if err or not isinstance(out, dict) or out.get("decision") != "continue":
-        fail(f"Stop untracked subdir conflict check failed: out={out} err={err}")
+        fail(f"Stop untracked conflict check failed: out={out} err={err}")
     else:
-        ok("Hook dry-run stop (untracked subdir conflict -> continue)")
-    # Subdirectory CWD -> must STILL continue
+        ok("Hook dry-run stop (untracked conflict in docs/ai -> continue)")
+
     out, err = run_hook("hooks/stop-completion-gate.sh", {"cwd": sub, "continuationActive": False, "terminationReason": "NO_TOOL_CALL"})
     if err or not isinstance(out, dict) or out.get("decision") != "continue":
         fail(f"Stop subdir CWD conflict check failed: out={out} err={err}")
     else:
         ok("Hook dry-run stop (subdir CWD conflict -> continue)")
-    # continuationActive=true -> must allow (prevents infinite loops)
+
     out, err = run_hook("hooks/stop-completion-gate.sh", {"cwd": tmp, "continuationActive": True, "terminationReason": "NO_TOOL_CALL"})
     if err or not isinstance(out, dict) or out.get("decision") != "allow":
         fail(f"Stop continuationActive guard failed: out={out} err={err}")
     else:
         ok("Hook dry-run stop (continuationActive=true -> allow)")
 
-# 3. Validate all 21 skills in .agents/skills/*/SKILL.md
+# 3. Validate all 18 core skills + 9 workflow skills & confirm retired skills absent
 expected_core_skills = {
     "repository-analysis", "architecture-review", "code-review", "security-audit",
-    "performance-analysis", "refactoring-planning", "safe-refactoring", "test-strategy",
-    "api-contract-review", "database-review", "dependency-analysis",
-    "technical-debt-management", "documentation-maintenance", "github-pr-review", "task-planning",
+    "performance-analysis", "performance-testing", "refactoring-planning", "test-strategy",
+    "api-contract-review", "database-review", "dependency-analysis", "technical-debt-management",
+    "documentation-maintenance", "github-pr-review", "github-governance-publishing",
+    "task-planning", "requirement-analysis", "progress-tracking",
 }
 expected_workflow_skills = {
-    "workflow-code-review", "workflow-security-audit", "workflow-performance-review",
-    "workflow-refactoring", "workflow-feature-development", "workflow-tech-debt-assessment",
+    "workflow-requirement-analysis", "workflow-task-planning", "workflow-code-review",
+    "workflow-security-audit", "workflow-architecture-review", "workflow-technical-debt",
+    "workflow-progress-review", "workflow-performance-review", "workflow-performance-testing",
+}
+retired_skills = {
+    "safe-refactoring", "workflow-feature-development",
+    "workflow-refactoring", "workflow-tech-debt-assessment",
 }
 core_required_headings = [
     "## Purpose", "## Activation Conditions", "## Negative Activation Conditions",
     "## Required Context", "## Execution Procedure", "## Expected Output",
     "## Validation Checklist", "## Stop Conditions", "## Related Skills",
+]
+workflow_required_headings = [
+    "## Purpose", "## Invocation", "## Activation & Negative Conditions",
+    "## Lifecycle Alignment", "## Specialist Routing",
+    "## Quality Gate & Expected Output", "## Stop Conditions", "## Related Skills",
 ]
 
 before = len(errors)
@@ -297,6 +362,9 @@ yaml_engine_used = "none"
 for sm in sorted(glob.glob(os.path.join(repo_root, ".agents", "skills", "*", "SKILL.md"))):
     folder = os.path.basename(os.path.dirname(sm))
     found_skills[folder] = sm
+    if folder in retired_skills:
+        fail(f"Retired implementation skill still exists: {folder}")
+        continue
     with open(sm, encoding="utf-8") as fh:
         txt = fh.read()
     m = re.match(r"^---\n(.*?)\n---\n", txt, re.S)
@@ -322,14 +390,105 @@ for sm in sorted(glob.glob(os.path.join(repo_root, ".agents", "skills", "*", "SK
         missing_h = [h for h in core_required_headings if h not in txt]
         if missing_h:
             fail(f"Core skill '{folder}' missing headings: {missing_h}")
+    if folder in expected_workflow_skills:
+        missing_h = [h for h in workflow_required_headings if h not in txt]
+        if missing_h:
+            fail(f"Workflow skill '{folder}' missing headings: {missing_h}")
+        if "PROPOSED → DISCUSSION → ACCEPTED → IMPLEMENTED → VERIFIED" not in txt:
+            fail(f"Workflow skill '{folder}' missing canonical lifecycle string")
 
 missing_skills = (expected_core_skills | expected_workflow_skills) - set(found_skills.keys())
 if missing_skills:
     fail(f"Missing expected skills: {sorted(missing_skills)}")
+unexpected_skills = set(found_skills.keys()) - (expected_core_skills | expected_workflow_skills | retired_skills)
+if unexpected_skills:
+    fail(f"Unexpected skills present: {sorted(unexpected_skills)}")
 if len(errors) == before:
-    ok(f"All {len(expected_core_skills)} core skills + {len(expected_workflow_skills)} workflow skills valid (YAML: {yaml_engine_used})")
+    ok(f"All {len(expected_core_skills)} core skills + {len(expected_workflow_skills)} workflow skills valid; 0 retired skills (YAML: {yaml_engine_used})")
 
-# 4. Validate GitHub templates
+# 4. Validate 11 governance agent specs & permission declarations
+agents_dir = os.path.join(repo_root, "docs", "ai", "agents")
+expected_agents = {
+    "orchestrator.md", "product-analyst.md", "business-analyst.md",
+    "architecture-reviewer.md", "planner.md", "code-reviewer.md",
+    "security-reviewer.md", "performance-reviewer.md", "quality-reviewer.md",
+    "technical-debt-manager.md", "github-coordinator.md",
+}
+retired_agents = {
+    "architecture-agent.md", "code-review-agent.md", "security-agent.md",
+    "performance-agent.md", "refactoring-agent.md", "testing-agent.md",
+    "devops-agent.md", "documentation-agent.md",
+}
+before = len(errors)
+actual_agent_files = {os.path.basename(p) for p in glob.glob(os.path.join(agents_dir, "*.md"))} - {"README.md"}
+for ra in sorted(retired_agents & actual_agent_files):
+    fail(f"Retired agent file still exists: docs/ai/agents/{ra}")
+missing_agents = expected_agents - actual_agent_files
+if missing_agents:
+    fail(f"Missing governance agent files: {sorted(missing_agents)}")
+
+read_only_specialists = expected_agents - {"orchestrator.md", "github-coordinator.md"}
+for af in sorted(expected_agents - {"orchestrator.md"}):
+    ap = os.path.join(agents_dir, af)
+    if not os.path.isfile(ap):
+        continue
+    with open(ap, encoding="utf-8") as fh:
+        atxt = fh.read()
+    yb = re.search(r"## Runtime `define_subagent` Spec\s*```yaml\n(.*?)\n```", atxt, re.S)
+    if not yb:
+        fail(f"Agent '{af}' missing Runtime define_subagent YAML spec")
+        continue
+    try:
+        spec, _ = parse_yaml_text(yb.group(1))
+    except Exception as e:
+        fail(f"Invalid define_subagent YAML in '{af}': {e}")
+        continue
+    if not isinstance(spec, dict) or "enable_write_tools" not in spec:
+        fail(f"Agent '{af}' missing enable_write_tools declaration")
+        continue
+    if af in read_only_specialists and spec["enable_write_tools"] is not False:
+        fail(f"Security/governance violation: '{af}' must have enable_write_tools: false")
+    if af == "github-coordinator":
+        if spec["enable_write_tools"] is not True:
+            fail("github-coordinator expected enable_write_tools: true for gh CLI")
+        sp_low = str(spec.get("system_prompt", "")).lower()
+        for req_phrase in ("never edit application source", "never run gh pr review --approve", "gh pr merge"):
+            if req_phrase not in sp_low:
+                fail(f"github-coordinator system_prompt missing guard phrase: {req_phrase!r}")
+
+if len(errors) == before:
+    ok(f"All {len(expected_agents)} governance agent specs valid (9 read-only, 1 gh-only github-coordinator, 0 retired)")
+
+# 5. Conflicting implementation instruction check across active governance files
+stale_tokens = (
+    "workflow-feature-development", "workflow-refactoring",
+    "workflow-tech-debt-assessment", "safe-refactoring",
+    "refactoring-agent", "testing-agent",
+)
+scan_targets = [agents_md]
+scan_targets.extend(glob.glob(os.path.join(repo_root, ".agents", "rules", "*.md")))
+scan_targets.extend(glob.glob(os.path.join(repo_root, ".agents", "skills", "*", "SKILL.md")))
+scan_targets.extend(glob.glob(os.path.join(repo_root, "docs", "ai", "agents", "*.md")))
+before = len(errors)
+for st in sorted(set(scan_targets)):
+    rel = os.path.relpath(st, repo_root).replace("\\", "/")
+    # Allow historical migration mapping table in docs/ai/agents/README.md and replacement note lines
+    if rel == "docs/ai/agents/README.md":
+        continue
+    if not os.path.isfile(st):
+        continue
+    with open(st, encoding="utf-8") as fh:
+        for lineno, line in enumerate(fh, start=1):
+            low = line.lower()
+            if "replaces" in low or "remove" in low or "retired" in low:
+                continue
+            for tok in stale_tokens:
+                if tok in line:
+                    fail(f"Stale retired reference '{tok}' in {rel}:{lineno}")
+if len(errors) == before:
+    ok("No stale retired implementation references across active governance files")
+
+# 6. Validate GitHub templates
 pr_tpl = os.path.join(repo_root, ".github", "pull_request_template.md")
 if os.path.isfile(pr_tpl):
     ok(".github/pull_request_template.md exists")
@@ -380,7 +539,7 @@ for name in sorted(expected_issues):
         else:
             ok(f"Valid YAML issue form ({eng}): {name}")
 
-# 5. Validate internal relative markdown links (outside code fences & inline code spans)
+# 7. Validate internal relative markdown links (outside code fences & inline code spans)
 md_files = [agents_md]
 for base_rel in ["docs/ai", ".agents"]:
     md_files.extend(glob.glob(os.path.join(repo_root, base_rel, "**", "*.md"), recursive=True))

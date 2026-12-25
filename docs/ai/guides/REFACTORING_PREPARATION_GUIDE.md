@@ -1,41 +1,39 @@
-# Future Refactoring Preparation Guide
+# Refactoring Proposal Preparation Guide
 
-Use this guide when transitioning from AI setup to actual, approved, incremental refactoring of `odc-server`.
+> **Governance boundary:** AI prepares refactoring proposals, 8-field briefs, and GitHub Issues. **Human engineers implement all refactoring changes and merge PRs.** AI reviews the resulting PR and verifies evidence.
 
-## 1. Before Starting Any Refactor
+## 1. Before Preparing Any Refactoring Proposal
 
-1. Pick **one** concrete item from [TECH_DEBT_REGISTER.md](../technical-debt/TECH_DEBT_REGISTER.md) and check its sequencing in [REFACTORING_ROADMAP.md](../technical-debt/REFACTORING_ROADMAP.md).
-2. Confirm any blocking prerequisite is addressed first (e.g., rotate/externalize secrets in `TD-002` before enabling strict CI secret gates; build targeted characterization tests from `TD-001` before consolidating `TD-005`).
+1. Pick **one** concrete item from [TECH_DEBT_REGISTER.md](../technical-debt/TECH_DEBT_REGISTER.md) and check sequencing in [REFACTORING_ROADMAP.md](../technical-debt/REFACTORING_ROADMAP.md).
+2. Identify blocking prerequisites (e.g., `TD-002` secrets cleanup before strict CI gates; human-authored characterization tests from `TD-001` before consolidating `TD-005`).
 3. Verify relevant ADRs in [docs/ai/decisions/](../decisions/README.md).
 
-## 2. Step-by-Step Execution Flow
+## 2. Step-by-Step Governance Flow
 
-1. **Invoke `/workflow-refactoring`** (e.g., *"/workflow-refactoring plan TD-003 stale API Gateway routes"*).
-2. **Review the 8-field refactoring brief:**
-   - Current problem (file paths & evidence)
-   - Target improvement
+1. **Invoke `/workflow-task-planning`** (e.g., *"/workflow-task-planning prepare refactoring proposal for `TD-003` stale API Gateway routes"*).
+2. **Produce the mandatory 8-field refactoring brief:**
+   - Current problem (verified file paths & evidence)
+   - Target improvement (measurable outcome)
    - Affected modules
    - Expected behavior (preserved invariants)
    - Compatibility requirements (REST, gRPC `.proto`, Kafka, DB)
    - Risks
-   - Validation approach
+   - Validation approach (required human characterization tests + Maven checks)
    - Rollback strategy
-3. **Explicit approval gate:** Approve the plan (and any `Proposed` ADR) before any major, cross-service, `shared/*`, security, or schema edit begins.
-4. **Execute one small slice:**
-   - Add targeted characterization tests first for high-risk logic (`payment-service`, `user-service`, outbox schedulers, `project-service`).
-   - Make minimal edits preserving existing contracts and `ApiResponse<T>` envelopes.
-5. **Verify honestly:**
-   ```bash
-   ./.agents/scripts/targeted-maven-check.sh <module-path> test-compile
-   ./.agents/scripts/targeted-maven-check.sh <module-path> test
-   ./.agents/scripts/secret-scan.sh --changed
-   ```
-   (Remember: `odc-parent/pom.xml` has Testcontainers BOM commented out; mark DB-dependent tests `Not executed` with the blocker if Docker/DB is unavailable.)
-6. **Review diff & update knowledge:** Check `git diff` for unrelated changes, update `TECH_DEBT_REGISTER.md`, and draft the PR using `.github/pull_request_template.md`.
+3. **Publish as a GitHub Issue** (via `github-governance-publishing` after open+closed duplicate search and 5-point gate) using `.github/ISSUE_TEMPLATE/refactoring_task.yml` (`PROPOSED`).
+4. **Human decision & implementation (`DISCUSSION → ACCEPTED → IMPLEMENTED`):**
+   - Team approves the proposal (and any `Proposed` ADR).
+   - Human engineers implement one small, reversible slice per PR.
+5. **AI review & verification (`IMPLEMENTED → VERIFIED`):**
+   - Invoke `/workflow-code-review` on the human PR (`COMMENT` / `REQUEST_CHANGES` only — never `APPROVE`).
+   - Run permitted read-only checks (`./.agents/scripts/targeted-maven-check.sh <module> test-compile|test`, `secret-scan.sh`).
+   - Update `TECH_DEBT_REGISTER.md` once verification evidence is confirmed.
 
-## 3. Recommended First Safe Tasks (After Approval)
+## 3. Recommended First Safe Proposals for Human Teams
 
 1. **`TD-002` (P0):** Security hardening — move hardcoded secrets to env vars, rotate credentials, harden Traefik config.
-2. **`TD-003` (P1, S):** Remove stale `business-service` / `talent-pool-service` routes after confirming no external consumer.
-3. **`TD-008` (P2, S):** Fix `com.labodc` → `com.odc` in `odc-parent/pom.xml` `<dependencyManagement>` and align `odc-parent/README.md`.
-4. **`TD-001` Slice 1 (P1):** Add first unit test suite to `shared/odc-common` (`JwtUtil`, `GenericSpecification`, `EnumUtil`).
+2. **`TD-010` (P1):** Server-side governance enforcement — GitHub branch protection rulesets & fine-grained token scoping.
+3. **`TD-003` (P1, S):** Remove stale `business-service` / `talent-pool-service` routes after confirming no external consumer.
+4. **`TD-011` (P1, M):** Define baseline SLOs, select load-testing harness, and provision authorized non-prod benchmark environment.
+5. **`TD-008` (P2, S):** Fix `com.labodc` → `com.odc` in `odc-parent/pom.xml` `<dependencyManagement>` and align `odc-parent/README.md`.
+6. **`TD-001` Slice 1 (P1\*):** Human-authored unit test suite for `shared/odc-common` (`JwtUtil`, `GenericSpecification`, `EnumUtil`).

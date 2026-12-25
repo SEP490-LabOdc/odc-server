@@ -1,43 +1,44 @@
 ---
 name: workflow-security-audit
 description: >-
-  Executes Workflow B (9-step Security Audit) across odc-server services, APIs, auth/RBAC,
-  dependencies, secrets hygiene, Docker/Traefik, and CI/CD. Invoke with /workflow-security-audit.
+  Executes the Security Audit governance workflow (Security Assessment -> Evidence Collection ->
+  Severity Classification -> GitHub Issues -> Remediation Recommendations). Invoke with
+  /workflow-security-audit.
 ---
 
-# Workflow B: Security Audit
+# Workflow: Security Audit
 
 ## Purpose
-Produce an evidence-based, redacted security report grounded in OWASP Top 10, OWASP API Top 10, CWE, and verified CVE advisories without exposing credentials or modifying deployment files.
+Produce an evidence-based, redacted security and resource-exhaustion assessment grounded in OWASP Top 10, OWASP API Top 10, CWE, and verified CVE advisories — publishing redacted GitHub Issues without auto-remediating or exposing secrets.
 
 ## Invocation
 - Slash command: `/workflow-security-audit`
 - Natural language: "Run a security audit on `api-gateway` / `payment-service` / Docker configs."
 
 ## Activation & Negative Conditions
-- **Use when:** Auditing attack surfaces, auth/RBAC, PayOS webhooks, OTP, S3 uploads, secrets hygiene, Docker/Traefik, or CI/CD security.
-- **Do not use when:** Performing routine style/logic code review (`/workflow-code-review`).
+- **Use when:** Auditing auth/RBAC, BOLA, PayOS webhooks, OTP, S3 uploads, DoS/resource exhaustion, secrets hygiene, Docker/Traefik, or CI/CD security.
+- **Do not use when:** Asked to modify app, Docker, Traefik, or CI configs directly to fix findings.
+
+## Lifecycle Alignment
+Creates findings at **`PROPOSED`** and tracks human fixes through **`VERIFIED`**. Full lifecycle: `PROPOSED → DISCUSSION → ACCEPTED → IMPLEMENTED → VERIFIED`.
 
 ## Specialist Routing
-- Primary: **Security Agent** (`docs/ai/agents/security-agent.md`)
-- Conditional: **DevOps Agent** (Docker, Traefik, `.github/workflows/`), **Architecture Agent** (trust boundaries / `.proto`)
+- Primary: **Security Reviewer** (`docs/ai/agents/security-reviewer.md`)
+- Conditional: **Architecture Reviewer** (trust boundaries / `.proto` / CI topology), **Performance Reviewer** (resource exhaustion / DoS load vectors)
+- Publishing: **GitHub Coordinator** (`docs/ai/agents/github-coordinator.md`)
 
 ## Step-by-Step Procedure
-1. **Identify attack surfaces:** Enumerate endpoints, WebSocket paths, gRPC services, Kafka consumers, webhooks, S3 handlers, proxy, and CI workflows in scope.
-2. **Review authentication & authorization:** Check `api-gateway`, `JwtAuthenticationFilter` copies, WebSocket interceptors, `@PreAuthorize`, `Role` enum alignment, and BOLA/IDOR risks.
-3. **Analyze input handling:** Inspect DTO validation, `GenericSpecification` / native queries, file upload validation, and webhook signature verification.
-4. **Review dependencies:** Run `dependency-analysis` checks on scoped `pom.xml` files (never invent CVEs).
-5. **Inspect sensitive data flows:** Trace PII, tokens, OTPs, payment data, and logging statements.
-6. **Review configurations:** Check `application*.yml`, `docker/`, Traefik flags, Dockerfiles, and CI workflows (cite paths/keys ONLY — zero secret values).
-7. **Classify vulnerabilities:** Assign Severity, Confidence, `Confirmed`/`Hypothesis`, and OWASP/CWE references (`docs/ai/context/FINDING_SCHEMA.md`).
-8. **Recommend mitigations:** Provide minimal, prioritized fixes noting approval requirements and rollback impact.
-9. **Produce a security report:** Output executive summary, redacted findings table, prioritized action plan, and `TECH_DEBT_REGISTER.md` follow-up items if appropriate.
+1. **Security assessment:** Map attack surfaces (REST, WebSocket, gRPC, Kafka, PayOS, OTP, S3, Docker/Traefik, CI/CD).
+2. **Evidence collection:** Inspect auth/RBAC (`Role` enum), BOLA/IDOR, input handling, DoS/resource-exhaustion risks, dependencies (`dependency-analysis`), and config/secrets hygiene (**file path & key name ONLY — zero secret literals**).
+3. **Severity classification:** Assign Severity (`Critical`/`High`/`Medium`/`Low`/`Info`), Confidence (`High`/`Medium`/`Low`), `Confirmed`/`Hypothesis`, and OWASP/CWE/CVE refs (`FINDING_SCHEMA.md`).
+4. **GitHub Issues (or private advisory):** Deduplicate open+closed issues and publish redacted 10-field issues (`github-governance-publishing`). For active exploitable `Critical`/`High` exposures, **do not** open a public issue — recommend private disclosure / GitHub Security Advisories instead.
+5. **Remediation recommendations:** Provide prioritized, minimal, safe mitigation guidance and verification criteria for human engineers (plus `TECH_DEBT_REGISTER.md` cross-references).
 
 ## Quality Gate & Expected Output
-Satisfy **Security Audit** gate in `docs/ai/architecture/QUALITY_GATES_AND_DOD.md`. Confirm ZERO secret literals appear in output.
+Satisfy **Security Audit** and **GitHub Issue Publishing (5-point)** gates in `docs/ai/architecture/QUALITY_GATES_AND_DOD.md`. Confirm ZERO secret literals appear anywhere.
 
 ## Stop Conditions
-- Read-only workflow. Do NOT modify app, Docker, Traefik, or CI files without explicit user approval.
+- Read-only workflow. Never auto-remediate findings or publish real credentials/tokens/keys to GitHub.
 
 ## Related Skills
-- `security-audit`, `dependency-analysis`, `api-contract-review`, `technical-debt-management`
+- `security-audit`, `dependency-analysis`, `api-contract-review`, `github-governance-publishing`, `technical-debt-management`

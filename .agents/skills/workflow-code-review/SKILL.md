@@ -1,43 +1,45 @@
 ---
 name: workflow-code-review
 description: >-
-  Executes Workflow A (9-step end-to-end Code Review) for local diffs, modules, or GitHub PRs
-  in odc-server. Invoke with /workflow-code-review or when requesting a comprehensive code review.
+  Executes the Code Review governance workflow (PR -> Diff Analysis -> Specialist Reviews ->
+  Finding Consolidation -> GitHub Review [COMMENT/REQUEST_CHANGES only] -> Follow-up Issues).
+  Invoke with /workflow-code-review.
 ---
 
-# Workflow A: Code Review
+# Workflow: Code Review
 
 ## Purpose
-Run a structured, high-signal, read-only code review covering correctness, maintainability, security, performance, and testing without duplicating `.coderabbit.yaml` noise.
+Run a structured, high-signal, read-only review of Pull Requests or diffs covering correctness, maintainability, security, performance regressions, architecture/contracts, and testing evidence — publishing `COMMENT` or `REQUEST_CHANGES` reviews (never `APPROVE`) and follow-up Issues.
 
 ## Invocation
 - Slash command: `/workflow-code-review`
-- Natural language: "Review my diff / PR #123 / changes in `payment-service`."
+- Natural language: "Review PR #123 / review changes in `payment-service`."
 
 ## Activation & Negative Conditions
-- **Use when:** Reviewing local diffs, commits, PRs, or target classes/services.
-- **Do not use when:** Asked to write/refactor code directly or run a standalone full-system security audit (`/workflow-security-audit`).
+- **Use when:** Reviewing PRs, commits, or diffs for bugs, regressions, conventions, security, perf, or contract impact.
+- **Do not use when:** Asked to edit/fix code directly, submit `APPROVE`, or merge a PR.
+
+## Lifecycle Alignment
+Evaluates human work at **`IMPLEMENTED`** toward **`VERIFIED`**. Full lifecycle: `PROPOSED → DISCUSSION → ACCEPTED → IMPLEMENTED → VERIFIED` (AI reviews and verifies; **humans implement and merge**).
 
 ## Specialist Routing
-- Primary: **Code Review Agent** (`docs/ai/agents/code-review-agent.md`)
-- Conditional: **Security Agent** (auth/payment/file/gateway changes), **Performance Agent** (JPA/gRPC/Kafka/scheduler changes), **Architecture Agent** (`shared/*` or `.proto` changes)
+- Primary: **Code Reviewer** (`docs/ai/agents/code-reviewer.md`)
+- Conditional: **Security Reviewer** (auth/payment/files/gateway/DoS), **Performance Reviewer** (JPA/gRPC/Kafka/scheduler/WebFlux perf regressions), **Architecture Reviewer** (`shared/*`, `.proto`, Docker/CI), **Quality Reviewer** (test evidence)
+- Publishing: **GitHub Coordinator** (`docs/ai/agents/github-coordinator.md`)
 
 ## Step-by-Step Procedure
-1. **Understand change scope:** Inspect diff / PR file list and objective (never guess context).
-2. **Identify affected components:** Map files to the 14 Maven modules (`docs/ai/architecture/PROJECT_OVERVIEW.md`).
-3. **Load code review rules:** Apply `.agents/rules/coding-conventions.md` + `docs/ai/architecture/CODING_CONVENTIONS_AND_INVARIANTS.md` + `code-review` skill.
-4. **Analyze correctness:** Verify business rules, edge cases, null handling, transactions, soft deletes, and exceptions.
-5. **Evaluate maintainability:** Check complexity, duplication, dead code, naming, and enum/envelope conventions (complement CodeRabbit).
-6. **Check security implications:** Apply targeted checks from `.agents/rules/security.md` (AuthN/AuthZ, BOLA, secrets, injection).
-7. **Check performance implications:** Apply targeted checks from `.agents/rules/performance.md` (N+1, gRPC inside tx, locking).
-8. **Review testing impact:** Identify critical untested paths using `.agents/rules/testing.md`.
-9. **Produce actionable findings:** Consolidate findings per `docs/ai/context/FINDING_SCHEMA.md` with severity, file references, recommendations, and overall verdict (`Approve` / `Approve with suggestions` / `Changes requested`).
+1. **PR & scope intake:** Fetch PR metadata, changed files, checks, and existing CodeRabbit/human comments (`github-pr-review`).
+2. **Diff analysis:** Inspect exact diff hunks, callers, contracts, and map affected Maven modules (`PROJECT_OVERVIEW.md`).
+3. **Specialist reviews:** Execute relevant read-only checks (correctness, conventions, security/DoS, **performance regressions**, DB/query impact, REST/gRPC/Kafka compatibility, and test/verification evidence).
+4. **Finding consolidation:** Deduplicate against CodeRabbit and prior comments, verify every finding against actual diff lines, separate `Confirmed` vs. `Hypothesis` (`FINDING_SCHEMA.md`), and prioritize by severity.
+5. **GitHub review:** Pass the **6-point review gate** and publish inline comments + **`COMMENT`** or **`REQUEST_CHANGES`** review only (NEVER `APPROVE` or `merge`).
+6. **Follow-up issues:** For out-of-scope actionable defects/debt, run open+closed duplicate search and publish 10-field follow-up GitHub Issues (`github-governance-publishing`).
 
 ## Quality Gate & Expected Output
-Satisfy **Code Review** gate in `docs/ai/architecture/QUALITY_GATES_AND_DOD.md`. End with validation statuses and a concise `HANDOFF_TEMPLATE.md` block if follow-up edits are needed.
+Satisfy **Code Review** and **GitHub Review Publishing (6-point)** gates in `docs/ai/architecture/QUALITY_GATES_AND_DOD.md`. Return consolidated findings, published review URL/event, follow-up issue URLs, and honest validation statuses.
 
 ## Stop Conditions
-- Do not modify files or post GitHub PR comments/reviews without explicit user authorization.
+- Strictly read-only on application files. Never auto-remediate defects, submit `APPROVE`, or run `gh pr merge`.
 
 ## Related Skills
-- `code-review`, `github-pr-review`, `api-contract-review`, `security-audit`, `performance-analysis`, `test-strategy`
+- `code-review`, `github-pr-review`, `api-contract-review`, `security-audit`, `performance-analysis`, `test-strategy`, `github-governance-publishing`

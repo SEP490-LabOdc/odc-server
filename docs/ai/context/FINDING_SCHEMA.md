@@ -18,19 +18,22 @@ All significant findings produced by reviews, audits, performance analyses, arch
 | **Impact** | Concrete technical or business consequence |
 | **Recommended Solution** | Minimal, idiomatic fix preserving existing behavior where possible |
 | **Estimated Complexity** | `S` (< 2h, single module) \| `M` (0.5–2d, 1–2 modules) \| `L` (3–5d, cross-module) \| `XL` (> 1w, multi-phase) |
-| **Verification Strategy** | Exact test, command, measurement, or manual check to prove resolution |
-| **Standards / Refs** | Optional: OWASP Top 10, OWASP API Top 10, CWE, CVE, or `ADR-NNNN` |
+| **Verification Strategy** | Exact test, command, measurement, perf retest, or manual check to prove resolution |
+| **Lifecycle Status** | `PROPOSED` \| `DISCUSSION` \| `ACCEPTED` \| `IMPLEMENTED` *(human)* \| `VERIFIED` |
+| **GitHub Issue Ref** | Published issue URL/number (e.g., `#123`) or `Pending` / `Private Advisory` |
+| **Standards / Refs** | Optional: OWASP Top 10, OWASP API Top 10, CWE, CVE, `ADR-NNNN`, or `TD-NNN` |
 
 ## Compact Markdown Block Example
 
 ```markdown
 ### <ID>: <Short Title>
-- **Category:** <...> | **Status:** Confirmed | **Severity:** High | **Confidence:** High | **Complexity:** M
+- **Category:** <...> | **Status:** Confirmed | **Severity:** High | **Confidence:** High | **Complexity:** M | **Lifecycle:** PROPOSED
 - **Affected Module:** `<module>`
 - **Location:** `<file/path>:<lines or symbol>`
 - **Problem:** <factual description, zero secret literals>
 - **Impact:** <concrete risk or cost>
-- **Recommended Solution:** <minimal safe fix>
-- **Verification Strategy:** <how to prove it is fixed>
+- **Recommended Solution:** <minimal safe human-implemented fix>
+- **Verification Strategy:** <how to prove it is fixed / retest criteria>
+- **GitHub Issue Ref:** <#N | Private Advisory | Pending>
 - **References:** <CWE / OWASP / ADR / TD-ID if applicable>
 ```

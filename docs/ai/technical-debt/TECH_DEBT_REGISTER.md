@@ -16,6 +16,8 @@
 | `TD-007` | Incomplete `docker-compose.api.yml` & missing `config-server` Dockerfile | Infrastructure | Medium | M | (2,3,1,2.0) | 6.5 / P2 | Open |
 | `TD-008` | Parent POM coordinate mismatch (`com.labodc` vs `com.odc`) & missing documented profiles | Documentation | Low | S | (1,2,0,1.5) | 4.7 / P2 | Open |
 | `TD-009` | Architecture doc drift vs. `SEP490-LabOdc/project-docs` | Documentation | Low | S | (1,1,0,1.5) | 3.3 / P3 | Open |
+| `TD-010` | Missing GitHub branch protection & token scoping for server-side governance | Security | Medium | S | (3,3,1,1.5) | 10.7 / P1 | Open |
+| `TD-011` | Missing baseline performance SLOs, load harness & non-prod benchmark env | Performance | Medium | M | (3,3,1,2.0) | 8.0 / P1 | Open |
 
 *\*`TD-001` scores 5.0 (P2 by formula) and is elevated to **P1\*** because it blocks safe refactoring across `payment-service`, `project-service`, and `user-service` (incremental delivery starts small per module).*
 
@@ -103,3 +105,21 @@
 - **Impact:** Agents and new developers reading `project-docs` may reference non-existent services or roles.
 - **Recommended Action:** Use `odc-server/docs/ai/` as backend source of truth; optionally update `project-docs` in a separate approved PR.
 - **Dependencies:** Requires write approval on `SEP490-LabOdc/project-docs` if syncing upstream.
+
+### `TD-010` — Missing GitHub branch protection & fine-grained token scoping for server-side governance enforcement
+- **Category:** Security | **Severity:** Medium | **Complexity:** S | **Inputs:** `(R=3, I=3, D=1, E=1.5)` → **10.7 / P1** | **Status:** Open *(Lifecycle: `PROPOSED`)*
+- **Affected Module:** Repository settings (GitHub) / `.agents/hooks/` (client-side defense-in-depth)
+- **Description:** Local Antigravity hooks (`pre-edit-safety-guard.sh`, `pre-command-safety-guard.sh`, `stop-completion-gate.sh`) provide client-side enforcement, and `github-coordinator` requires `enable_write_tools: true` to invoke `gh` CLI. Because the connected GitHub OAuth token may hold broader repository write/merge scopes and shell guards cannot kernel-sandbox obfuscated scripts, server-side GitHub enforcement is required to guarantee AI/bots cannot push directly to `main`, self-approve, or merge PRs.
+- **Evidence:** `docs/ai/agents/README.md` (Section 4 Enforcement Mechanisms vs. Documented Runtime Limitations); `docs/ai/decisions/ADR-0002-ai-engineering-governance-assistant.md`.
+- **Impact:** Without server-side branch protection rulesets, governance-only and human-merge guarantees rely on local hooks and agent policy compliance rather than GitHub-enforced hard controls.
+- **Recommended Action:** Repository owners configure GitHub branch protection / rulesets on `main` (require PR, require human approval, block force-push/direct push, require status checks once `TD-006` lands) and issue a least-privilege token for automated governance sessions (no `merge` / `admin` scopes). Optionally add a `governance` label in GitHub.
+- **Dependencies:** Repository owner admin access on GitHub; complements `TD-006` (PR CI checks).
+
+### `TD-011` — Missing baseline performance SLOs, load-testing harness & authorized non-prod benchmark environment
+- **Category:** Performance | **Severity:** Medium | **Complexity:** M | **Inputs:** `(R=3, I=3, D=1, E=2.0)` → **8.0 / P1** | **Status:** Open *(Lifecycle: `PROPOSED`)*
+- **Affected Module:** Repository-wide (isolated `perf-tests/`, monitoring/observability infra)
+- **Description:** `odc-server` includes Spring Boot Actuator and Azure Application Insights agent `3.7.5` in Dockerfiles, but has no documented latency/throughput/error-rate SLO thresholds, no committed isolated load-testing scripts (`perf-tests/`), no Prometheus/Grafana or OpenTelemetry/Jaeger stack declared in `docker/`, and no designated authorized non-production benchmark environment with isolated mocks/sandboxes for external integrations (`PayOS`, SMTP, Firebase, S3, Gemini).
+- **Evidence:** Module/config discovery in `docs/ai/architecture/PROJECT_OVERVIEW.md` and `docker/`; `docs/ai/architecture/PERFORMANCE_AND_RELIABILITY_GOVERNANCE.md`.
+- **Impact:** Performance reviews must currently rely on static analysis (`Hypothesis`) rather than measured baselines (`Confirmed (measured)`), and `/workflow-performance-testing` execution must remain `Not executed` until an authorized non-prod environment is defined.
+- **Recommended Action:** Define and approve target SLOs/SLAs (avg/p95/p99 latency, RPS, error rate, CPU/RAM), provision an isolated non-prod environment with sandboxed external dependencies, select fit-for-purpose load-testing tooling (e.g., `k6` as default API candidate) plus query-plan capture (`EXPLAIN ANALYZE` non-prod), and establish baseline measurements for critical flows (`api-gateway`, `user-service`, `project-service`, `payment-service`).
+- **Dependencies:** Coordinates with `TD-007` (compose/deployment parity) and `TD-002` (safe non-prod env credentials).

@@ -50,15 +50,18 @@ if not repo_root:
 has_docs = os.path.exists(os.path.join(repo_root, "docs", "ai", "README.md"))
 if has_docs:
     msg = (
-        "LabOdc odc-server AI governance active (AGENTS.md + docs/ai/). "
-        "Use progressive context loading: check docs/ai/architecture/PROJECT_OVERVIEW.md "
-        "and docs/ai/context/CONTEXT_ENGINEERING_GUIDE.md before inspecting code, "
-        "and activate only matching skills in .agents/skills/."
+        "LabOdc odc-server AI Engineering Governance Assistant active (AGENTS.md + docs/ai/). "
+        "Operating mode: governance-only (read-only on application source code and tests; "
+        "governance writes restricted to AGENTS.md, .agents/, docs/ai/, .github templates; "
+        "isolated perf-tests/ requires explicit authorization). "
+        "GitHub autonomous publishing allowed for deduplicated 10-field Issues, comments, "
+        "COMMENT/REQUEST_CHANGES reviews, and labeled governance-only PRs; "
+        "APPROVE, merge, release, and app-code pushes are prohibited."
     )
 else:
     msg = (
-        "LabOdc odc-server AGENTS.md active, but docs/ai/README.md is missing. "
-        "Check repository state before making architectural assumptions."
+        "LabOdc odc-server AGENTS.md active in governance-only mode, but docs/ai/README.md is missing. "
+        "Check repository state before proceeding."
     )
 
 print(json.dumps({

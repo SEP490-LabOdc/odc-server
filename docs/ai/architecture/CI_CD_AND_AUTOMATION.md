@@ -10,17 +10,18 @@
 | `.github/workflows/manual-rebuild.yml` | `workflow_dispatch` | Builds/pushes 7 hardcoded services (`user`, `company`, `notification`, `checklist`, `email`, `api-gateway`, `eureka-server`) and deploys via SSH | Omits `project-service`, `payment-service`, `operation-service`, `file-service`, `config-server` |
 | `.coderabbit.yaml` | `pull_request` (`auto_review: true`) | Enforces Build check (`mvn clean install`), Code quality (duplication, complexity, null checks), Best practices (enums/constants over hardcoded strings); `repository_access: full`, `cross_file_analysis: true` | Keep active; do not duplicate its baseline rules in manual AI reviews |
 
-## 2. Responsibility Split: CodeRabbit vs. Antigravity
+## 2. Responsibility Split: CodeRabbit vs. Antigravity (Governance Assistant)
 
-| Concern | CodeRabbit (Automated on PR) | Antigravity Agents |
+| Concern | CodeRabbit (Automated on PR) | Antigravity Governance Assistant |
 | :--- | :--- | :--- |
 | Duplicate code / complex methods / null checks | Primary automated pass | Secondary / targeted when reviewing high-risk logic |
-| Hardcoded strings vs. enums | Primary automated pass | Enforced during authoring & review |
-| Build check hint on PR | Automated comment | Executes actual targeted Maven check locally when authorized |
-| Cross-service gRPC / Kafka / API Gateway contract compatibility | Limited | **Primary** (`api-contract-review`, Architecture Agent) |
-| OWASP / API Security / BOLA / secrets / Docker / CI review | Limited | **Primary** (`security-audit`, Security & DevOps Agents) |
-| N+1 queries / outbox concurrency / `ManagedChannel` lifecycle | Limited | **Primary** (`performance-analysis`, `database-review`) |
-| Multi-step planning, safe refactoring, tests, ADRs, tech debt | Not covered | **Primary** (Orchestrator + Refactoring/Testing/Docs Agents) |
+| Hardcoded strings vs. enums | Primary automated pass | Review criterion (do not repeat basic CodeRabbit noise) |
+| Build check hint on PR | Automated comment | Read-only targeted Maven verification check when permitted |
+| Cross-service gRPC / Kafka / API Gateway contract compatibility | Limited | **Primary** (`api-contract-review`, Architecture Reviewer) |
+| OWASP / API Security / BOLA / DoS / secrets / Docker / CI review | Limited | **Primary** (`security-audit`, Security Reviewer) |
+| N+1 queries / outbox concurrency / `ManagedChannel` / load testing | Limited | **Primary** (`performance-analysis`, `performance-testing`, `database-review`) |
+| Requirements, task breakdown, ADRs, tech debt, progress, GitHub Issues | Not covered | **Primary** (Orchestrator + Analyst/Planner/Debt/Quality/Coordinator roles) |
+| Application feature/bug/refactor implementation, PR `APPROVE`, `merge` | Not covered | **Never (human-owned)** |
 
 ## 3. Recommended Future CI Improvements (Not Implemented Yet — Requires Approval)
 

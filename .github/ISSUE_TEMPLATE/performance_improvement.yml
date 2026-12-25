@@ -1,5 +1,5 @@
 name: Performance Improvement
-description: Report a measured or suspected performance bottleneck in odc-server
+description: Report a measured or suspected performance/reliability bottleneck in odc-server (10-field governance schema)
 title: "[Perf]: "
 labels: ["performance"]
 body:
@@ -22,7 +22,15 @@ body:
         - domain-services/notification-service
         - domain-services/payment-service
         - domain-services/operation-service
+        - perf-tests/ / Observability
         - Cross-service
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options: [Critical, High, Medium, Low]
     validations:
       required: true
   - type: dropdown
@@ -34,23 +42,53 @@ body:
         - Hypothesis (static analysis)
     validations:
       required: true
+  - type: dropdown
+    id: test_type
+    attributes:
+      label: Relevant Test Type
+      options: [Performance, Load, Stress, Soak/Endurance, Spike, Scalability, Static Review Only]
+  - type: dropdown
+    id: lifecycle
+    attributes:
+      label: Lifecycle Status
+      options: [PROPOSED, DISCUSSION, ACCEPTED, IMPLEMENTED, VERIFIED]
+    validations:
+      required: true
   - type: textarea
     id: bottleneck
     attributes:
-      label: Hot Path, Location & Evidence
-      placeholder: Endpoint/scheduler/query, file path, query count or latency baseline if measured
+      label: Problem Description, Hot Path, Evidence & Impact
+      placeholder: Endpoint/scheduler/query, exact file paths, tool/version, avg/p50/p90/p95/p99, RPS/TPS, error rate, CPU/RAM/DB metrics (never fabricate!)
     validations:
       required: true
+  - type: textarea
+    id: root_cause
+    attributes:
+      label: Root Cause (when established)
+      placeholder: Confirmed bottleneck cause or "Not yet established"
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed Measurement / Optimization
+      label: Recommended Remediation (for human implementation)
+      placeholder: Prioritized optimization options and caching/consistency trade-offs
     validations:
       required: true
   - type: textarea
-    id: validation
+    id: acceptance
     attributes:
-      label: Success Criteria & Trade-offs
-      placeholder: Target metric, freshness/caching trade-offs, rollback notes
+      label: Measurable Acceptance Criteria & SLO Targets
+      placeholder: e.g., p95 <= X ms (Proposed/Approved), p99 <= Y ms, error rate < Z%, no sustained leak in soak test
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies & Related Issue/PR References
+      placeholder: e.g., TD-011 non-prod env, related PRs/issues, or "None"
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification & Retest Strategy
+      placeholder: Exact /workflow-performance-testing scenario, query plan (EXPLAIN ANALYZE non-prod), and rollback checks
     validations:
       required: true

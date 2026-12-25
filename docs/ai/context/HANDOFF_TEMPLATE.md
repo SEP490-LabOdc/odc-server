@@ -6,18 +6,22 @@ Use this format whenever handing work from one specialist agent to another, paus
 ## Handoff: <TASK-ID> — <Short Title>
 
 - **Task Identifier:** <e.g., TD-005 / FEAT-102 / SEC-2026-12>
-- **From → To:** <e.g., Security Agent → Orchestrator, or Session 1 → Session 2>
-- **Objective:** <1–2 sentences describing the exact goal and scope boundary>
-- **Current Status:** <In Progress | Blocked | Ready for Review | Ready for Approval | Completed>
+- **From → To:** <e.g., Security Reviewer → GitHub Coordinator, or Performance Reviewer → Orchestrator>
+- **Objective:** <1–2 sentences describing the exact governance goal and scope boundary>
+- **Lifecycle Status:** <PROPOSED | DISCUSSION | ACCEPTED | IMPLEMENTED | VERIFIED>
+- **Current Status:** <In Progress | Blocked | Ready for Review | Ready for Publishing | Completed>
 
 ### Completed Work
 - <Bullet list of concrete steps finished>
 
-### Files Inspected
+### Files Inspected (Read-Only)
 - `<path/to/file>` — <why inspected / key observation>
 
-### Files Modified
+### Governance Files Modified
 - `<path/to/file>` — <summary of change> (or `None (read-only analysis)`)
+
+### Published GitHub Artifacts
+- <Issue/PR/Review URLs and event type (`COMMENT` / `REQUEST_CHANGES`), or `None`>
 
 ### Important Findings
 - `<FINDING-ID>` (`Confirmed`|`Hypothesis`, `<Severity>`, `<Confidence>`): <1-line summary + file ref>
@@ -26,7 +30,7 @@ Use this format whenever handing work from one specialist agent to another, paus
 - <Decision + rationale + ADR link if applicable>
 
 ### Outstanding Questions / Blockers
-- <Open question needing user approval or missing info> (or `None`)
+- <Open question needing human decision or missing info/env> (or `None`)
 
 ### Validation Results
 | Check / Command | Status (`Passed`/`Failed`/`Not executed`/`Not applicable`) | Notes / Output Summary |
@@ -34,5 +38,5 @@ Use this format whenever handing work from one specialist agent to another, paus
 | `<command or gate>` | `<status>` | `<concise evidence>` |
 
 ### Next Recommended Action
-- <Single clear next step with owner/skill to invoke>
+- <Single clear next step with owner role (human vs. AI governance) and skill to invoke>
 ```

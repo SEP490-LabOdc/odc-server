@@ -2,47 +2,48 @@
 name: code-review
 description: >-
   Reviews Java/Spring Boot code and diffs in odc-server for correctness, bugs, edge cases,
-  exception handling, maintainability, and adherence to project conventions. Use when asked to
-  review local changes, classes, services, or diffs (for GitHub PRs combine with github-pr-review).
+  performance regressions, exception handling, maintainability, and conventions. Read-only;
+  never submits APPROVE or modifies application code.
 ---
 
 # Code Review
 
 ## Purpose
-Catch real bugs, behavioral regressions, maintainability hazards, and convention violations while avoiding duplicate low-value noise already covered by `.coderabbit.yaml`.
+Catch real bugs, behavioral regressions, performance regressions, maintainability hazards, and convention violations while complementing `.coderabbit.yaml` automated checks.
 
 ## Activation Conditions
-- Reviewing local git diffs, modified files, feature implementations, or refactoring outputs.
-- Checking code quality of a specific controller, service, repository, handler, or scheduler.
+- Reviewing git diffs, commits, PRs, or target classes/services in `odc-server`.
+- Checking human-implemented fixes or refactoring PRs against acceptance criteria or 8-field briefs.
 
 ## Negative Activation Conditions
-- Do NOT activate for pure documentation prose edits, Terraform/Docker-only reviews (use `security-audit`), or unapproved bulk reformatting.
+- Do NOT activate for pure documentation prose edits or standalone Docker/CI audits (use `security-audit`).
+- Do NOT modify application code, auto-remediate defects, or recommend `APPROVE`.
 
 ## Required Context
-- `.agents/rules/coding-conventions.md`
+- `.agents/rules/coding-conventions.md` and `.agents/rules/governance-boundaries.md`
 - `docs/ai/architecture/CODING_CONVENTIONS_AND_INVARIANTS.md`
 - `docs/ai/context/FINDING_SCHEMA.md`
-- Target diff or files + direct callers/DTOs/entities
+- Target diff or files + direct callers/DTOs/entities (read-only)
 
 ## Execution Procedure
-1. Identify the exact change scope and affected modules (`git diff --name-only` or supplied file list).
+1. Identify the exact change scope and affected modules (`git diff --name-only` or supplied PR file list).
 2. Read modified methods along with callers, entity constraints, and transaction boundaries (`@Transactional`).
-3. Check **correctness**: edge cases, null/Optional handling, off-by-one/currency rounding (`BigDecimal` in `payment-service`), state transitions, soft-delete (`isDeleted`) filtering, exception propagation.
+3. Check **correctness**: edge cases, null/Optional handling, currency rounding (`BigDecimal` in `payment-service`), state transitions, soft-delete (`isDeleted`) filtering, exception propagation.
 4. Check **maintainability**: overly complex methods, duplicated domain logic, dead code, misleading names, deviation from `BaseEntity`/`ApiResponse<T>`/`GlobalExceptionHandler` or `com.odc.common.constant.*` enums.
-5. Check **cross-cutting triggers**: flag auth/BOLA concerns (route to `security-audit`), N+1/channel leaks/locking concerns (route to `performance-analysis`), contract drift (route to `api-contract-review`), and missing tests on critical paths (route to `test-strategy`).
-6. Prioritize correctness and safety over cosmetic style; skip repeating baseline CodeRabbit lint hints unless they cause real risk.
+5. Check **cross-cutting triggers**: auth/BOLA/DoS concerns (route to `security-audit`), **potential performance regressions** (N+1, loops calling DB/gRPC, missing pagination, channel leaks, WebFlux blocking → route to `performance-analysis`), contract drift (`api-contract-review`), and missing critical tests (`test-strategy`).
+6. Prioritize correctness and safety over cosmetic style; skip repeating baseline CodeRabbit lint hints unless they carry real risk.
+7. Recommend review action **`COMMENT`** or **`REQUEST_CHANGES`** only — **never `APPROVE`**. Identify out-of-scope actionable items as follow-up GitHub Issue candidates.
 
 ## Expected Output
-- Findings sorted by severity using `docs/ai/context/FINDING_SCHEMA.md` (`Confirmed` vs. `Hypothesis`).
-- Summary verdict (`Approve` / `Approve with suggestions` / `Changes requested`) + testing gap notes.
+- Findings sorted by severity per `docs/ai/context/FINDING_SCHEMA.md` (`Confirmed` vs. `Hypothesis`), inline comment candidates, recommended review action (`COMMENT` | `REQUEST_CHANGES`), test-gap notes, and follow-up issue candidates.
 
 ## Validation Checklist
-- [ ] Every finding cites exact file path and line/method.
-- [ ] Suggested fixes preserve existing behavior and conventions.
-- [ ] Security, performance, and test implications explicitly checked (even if `None`).
+- [ ] Every finding cites exact file path and line/method from the actual diff.
+- [ ] Security, performance regression, and test implications explicitly evaluated.
+- [ ] Review action is `COMMENT` or `REQUEST_CHANGES` (never `APPROVE`).
 
 ## Stop Conditions
-- Stop editing code — this skill is read-only unless paired with an authorized implementation task.
+- Strictly read-only on application files. Never modify code to fix review findings; create a GitHub Issue instead.
 
 ## Related Skills
-- `github-pr-review`, `security-audit`, `performance-analysis`, `api-contract-review`, `test-strategy`
+- `github-pr-review`, `github-governance-publishing`, `security-audit`, `performance-analysis`, `api-contract-review`, `test-strategy`

@@ -1,18 +1,18 @@
-# Future Refactoring Roadmap
+# Future Refactoring & Governance Hardening Roadmap
 
-> **IMPORTANT:** This roadmap is a **planning artifact only**. Do **NOT** execute any phase during AI infrastructure setup. Every phase requires explicit user approval, an 8-field refactoring brief (`.agents/rules/refactoring-safety.md`), and targeted verification before moving forward.
+> **IMPORTANT:** This roadmap is a **planning artifact only**. **AI never executes application refactoring.** Every item requires human decision (`PROPOSED → DISCUSSION → ACCEPTED`), an 8-field refactoring brief (`.agents/rules/refactoring-safety.md`) for code changes, human implementation (`IMPLEMENTED`), and evidence verification (`VERIFIED`).
 
-## Phase 0 — Security & Operational Baseline (P0 / Immediate Approval)
+## Phase 0 — Security & Operational Baseline (P0 / Immediate Human Action)
 - **Items:** `TD-002` (secrets externalization, rotation, Traefik hardening).
 - **Goal:** Eliminate hardcoded credentials and insecure proxy flags before scaling automation or onboarding more developers.
 - **Validation:** Secret scan passes cleanly; staging/local services boot using env vars; Traefik dashboard unreachable insecurely.
 - **Rollback:** Retain previous secret manager version until service restart verifies connectivity.
 
-## Phase 1 — CI Safety Net & Quick Hygiene (P1)
-- **Items:** `TD-006` (PR compile/test CI, shared-module path triggers, pin GitHub Action versions), `TD-003` (remove stale gateway routes after confirmation), `TD-008` (`odc-parent` `com.odc` coords & README alignment).
-- **Goal:** Prevent regressions from entering `main` and remove misleading config/docs.
-- **Validation:** PR workflow runs green on test PR; `mvn -f odc-parent/pom.xml -B test-compile` passes; gateway route smoke test.
-- **Rollback:** Revert individual focused PRs (each item is its own PR).
+## Phase 1 — Governance Enforcement, CI Safety Net & Quick Hygiene (P1)
+- **Items:** `TD-010` (GitHub branch protection & least-privilege token scoping), `TD-006` (PR compile/test CI, shared-module path triggers, pin GitHub Action versions), `TD-011` (baseline SLOs, isolated perf harness & authorized non-prod env), `TD-003` (remove stale gateway routes after confirmation), `TD-008` (`odc-parent` `com.odc` coords & README alignment).
+- **Goal:** Enforce server-side governance, prevent regressions from entering `main`, establish performance baselines, and remove misleading config/docs.
+- **Validation:** Branch protection active on `main`; PR workflow runs green on test PR; `mvn -f odc-parent/pom.xml -B test-compile` passes; gateway route smoke test; baseline perf report (`18` fields) recorded.
+- **Rollback:** Revert individual focused PRs (each item is its own human PR).
 
 ## Phase 2 — Test Safety Net for Critical Flows (`TD-001`, P1 Foundation)
 - **Goal:** Build characterization and regression tests before restructuring business logic.

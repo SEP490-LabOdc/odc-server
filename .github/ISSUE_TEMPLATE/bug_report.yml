@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a reproducible bug or behavioral regression in odc-server
+description: Report a reproducible bug or behavioral regression in odc-server (10-field governance schema)
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -32,28 +32,55 @@ body:
       options: [Critical, High, Medium, Low]
     validations:
       required: true
+  - type: dropdown
+    id: lifecycle
+    attributes:
+      label: Lifecycle Status
+      options: [PROPOSED, DISCUSSION, ACCEPTED, IMPLEMENTED, VERIFIED]
+    validations:
+      required: true
   - type: textarea
     id: summary
     attributes:
-      label: Problem Description
-      placeholder: What is broken, and which file/endpoint/event is involved?
+      label: Problem Description & Impact
+      placeholder: What is broken, who/what is impacted, and which file/endpoint/event is involved?
     validations:
       required: true
   - type: textarea
     id: reproduce
     attributes:
-      label: Steps to Reproduce & Evidence
-      placeholder: Endpoint, request shape (redact secrets/PII), logs, or failing test
+      label: Evidence, Affected Locations & Steps to Reproduce
+      placeholder: Exact file paths/lines, endpoint, redacted request shape, logs, or failing check
     validations:
       required: true
   - type: textarea
-    id: expected
+    id: root_cause
     attributes:
-      label: Expected Behavior & Acceptance Criteria
+      label: Root Cause (when established)
+      placeholder: Confirmed root cause or "Not yet established"
+  - type: textarea
+    id: recommendation
+    attributes:
+      label: Recommended Solution (for human implementation)
+      placeholder: Minimal, safe remediation preserving existing invariants
     validations:
       required: true
   - type: textarea
-    id: constraints
+    id: acceptance
     attributes:
-      label: Compatibility / Contract Constraints
-      placeholder: REST/gRPC/Kafka/DB invariants that must remain unchanged
+      label: Acceptance Criteria
+      placeholder: Objective, testable pass/fail criteria (happy path, edge cases, contract invariants)
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies & Related Issue/PR References
+      placeholder: Prerequisite issues/PRs/TD-NNN/ADR-NNNN, or "None"
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification Strategy
+      placeholder: Exact Maven check, test case, or manual verification steps
+    validations:
+      required: true
