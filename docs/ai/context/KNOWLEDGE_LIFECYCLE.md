@@ -15,14 +15,17 @@ Purpose: Prevent temporary observations, unverified assumptions, and stale docs 
 ## 2. Lifecycle Transitions
 
 ```text
-Observation / Hypothesis
-   │  (verify with code evidence, test, or measurement)
+Observation / Hypothesis (static analysis or unmeasured risk)
+   │  (verify with code evidence, test output, or empirical measurement)
    ▼
-Confirmed Finding (FINDING_SCHEMA.md)
-   ├── Architectural choice? ──► Proposed ADR ──(approval)──► Accepted ADR ──(later change)──► Superseded ADR
-   ├── Systemic / deferred issue? ──► Open Debt Item (TD-NNN) ──(fixed & verified)──► Closed (Historical)
-   └── Structural / rule change? ──► Update docs/ai/architecture/*.md (+ validate-architecture.sh)
+Confirmed Finding (FINDING_SCHEMA.md — PROPOSED)
+   ├── Architectural choice? ──► Proposed ADR ──(human approval)──► Accepted ADR ──► Superseded ADR
+   ├── Actionable bug / security / perf / debt? ──► GitHub Issue (PROPOSED → DISCUSSION → ACCEPTED)
+   │                                                   └──(human)──► IMPLEMENTED ──(AI verifies/retests)──► VERIFIED
+   └── Governance / verified fact change? ──► Update docs/ai/architecture/*.md (+ validate-architecture.sh)
 ```
+
+> **Empirical performance rule:** Never promote unmeasured latency, throughput, or memory claims into `Confirmed (measured)` findings or baseline documentation. Planned-only tests remain `Not executed`.
 
 ## 3. Rules to Prevent Drift & Hallucination
 

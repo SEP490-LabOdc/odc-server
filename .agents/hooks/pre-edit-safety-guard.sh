@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
 exec python3 -c '
 import json, os, posixpath, re, sys
+
+script_repo_root = os.path.realpath(sys.argv[1]).replace("\\", "/").rstrip("/")
 
 def emit(decision, reason=None):
     out = {"decision": decision}
@@ -93,21 +97,59 @@ for label, pat in secret_patterns:
     if re.search(pat, combined):
         emit("deny", f"Blocked potential secret literal ({label}) in edit to \"{display_base}\". Use environment variables instead.")
 
-# 3. Require explicit forced confirmation for high-risk infra/deployment/parent build/hook files
-ask_patterns = [
-    (r"(^|/)docker/docker-compose(?:\.[^/]+)?\.ya?ml$", "Docker Compose configuration"),
-    (r"(^|/)docker/traefik/", "Traefik reverse-proxy configuration"),
-    (r"(^|/)\.github/workflows/", "GitHub Actions CI/CD workflow"),
-    (r"(^|/)odc-parent/pom\.xml$", "Parent Maven POM (affects all 14 modules)"),
-    (r"(^|/)dockerfile(?:\.[^/]+)?$", "Service Dockerfile"),
-    (r"(^|/)\.agents/hooks\.json$", "Antigravity hooks configuration"),
-    (r"(^|/)\.agents/hooks/", "Antigravity hook script"),
-]
-for cand in candidates:
-    cand_lower = cand.lower()
-    for pat, desc in ask_patterns:
-        if re.search(pat, cand_lower):
-            emit("force_ask", f"Modifying {desc} (\"{cand}\") requires explicit approval per AGENTS.md.")
+# 3. Governance Write Allowlist Enforcement inside repository root
+ALLOWED_GOV_RE = re.compile(
+    r"^(?:AGENTS\.md|\.github/pull_request_template\.md|\.agents/(?:rules|skills|scripts)/.+|docs/ai/.+|\.github/ISSUE_TEMPLATE/.+)$"
+)
+GUARDED_HOOK_RE = re.compile(r"^(?:\.agents/hooks\.json|\.agents/hooks/.+)$")
+GUARDED_PERF_RE = re.compile(r"^perf-tests/.+$")
 
-emit("allow")
-'
+repo_prefix = script_repo_root + "/"
+repo_rels = []
+for cand in candidates:
+    if not cand.startswith("/"):
+        repo_rels.append(cand.lstrip("./"))
+    elif cand == script_repo_root:
+        repo_rels.append("")
+    elif cand.startswith(repo_prefix):
+        repo_rels.append(cand[len(repo_prefix):])
+
+# Deduplicate while preserving order
+seen = set()
+unique_rels = []
+for rel in repo_rels:
+    if rel not in seen:
+        seen.add(rel)
+        unique_rels.append(rel)
+
+decision_rank = {"allow": 0, "force_ask": 1, "deny": 2}
+final_decision = "allow"
+final_reason = None
+
+def tighten(decision, reason):
+    global final_decision, final_reason
+    if decision_rank[decision] > decision_rank[final_decision]:
+        final_decision = decision
+        final_reason = reason
+
+for rel in unique_rels:
+    if GUARDED_HOOK_RE.match(rel):
+        tighten(
+            "force_ask",
+            f"Modifying Antigravity safety hook (\"{rel}\") requires explicit approval per AGENTS.md."
+        )
+    elif GUARDED_PERF_RE.match(rel):
+        tighten(
+            "force_ask",
+            f"Creating/modifying isolated performance test artifact (\"{rel}\") requires explicit authorization and must not affect application behavior."
+        )
+    elif ALLOWED_GOV_RE.match(rel):
+        continue
+    else:
+        tighten(
+            "deny",
+            f"Governance boundary violation: editing non-governance/application path \"{rel}\" is blocked by .agents/hooks/pre-edit-safety-guard.sh. AI MUST NOT modify application source code, tests, builds, schemas, or deployment configs."
+        )
+
+emit(final_decision, final_reason)
+' "$SCRIPT_REPO_ROOT"

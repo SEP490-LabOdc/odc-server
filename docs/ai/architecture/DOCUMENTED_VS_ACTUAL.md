@@ -14,7 +14,7 @@
 | CI/CD & manual rebuild | Full automated build, test, and deploy | `ci-cd.yml` runs only on `push` to `main`, has no PR build/test job, misses `shared/**`/`odc-parent/**`/`config-server/**` filters; `manual-rebuild.yml` lists only 7 services | Add PR build/test CI and align service matrices after approval (`TD-006`) |
 | Database schema management | ERD / schema docs in `project-docs/generated-docs/` | All 8 DB-backed services default to Hibernate `ddl-auto: ${JPA_DDL_AUTO:update}` with no Flyway/Liquibase | Introduce versioned migrations (Flyway or Liquibase) incrementally with `validate` in prod (`TD-004`) |
 | Commit scopes | Lists planned services (`talent-pool-service`, `business-service`, etc.) | Actual modules are listed in `.agents/rules/git-and-pr.md` | Use actual `odc-server` module names as commit scopes |
-| AI agent platform | `.trae/` rules in `project-docs` | Native Google Antigravity setup (`AGENTS.md`, `.agents/`, `docs/ai/`) in `odc-server` | Keep `odc-server`'s `.agents/` as canonical for backend agent operations |
+| AI agent platform | `.trae/` rules in `project-docs` | Native Google Antigravity **AI Engineering Governance Assistant** (`AGENTS.md`, `.agents/`, `docs/ai/`; governance-only per `ADR-0002`) | Maintain governance-only model; add server-side branch protection & token scoping (`TD-010`) |
 
 ## Verification Rule for Agents
 

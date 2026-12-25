@@ -1,46 +1,48 @@
 ---
 name: task-planning
 description: >-
-  Breaks complex feature, bug-fix, or cross-module engineering requests into scoped, ordered,
-  verifiable implementation plans grounded in odc-server's architecture and constraints. Use before
-  implementing multi-file or cross-service work.
+  Breaks approved requirements, GitHub Issues, or cross-module requests into small,
+  dependency-ordered, prioritized tasks ready for human implementation and GitHub publishing.
+  Never implements application code.
 ---
 
 # Task Planning
 
 ## Purpose
-Turn ambiguous or multi-step requests into crisp, dependency-ordered plans with explicit risks, approvals, and verification steps before editing code.
+Convert clarified requirements, findings, or issues into crisp, dependency-ordered, independently reviewable tasks that human engineers can implement safely.
 
 ## Activation Conditions
-- Starting a new feature, non-trivial bug fix, cross-module change, or multi-step engineering request.
-- Determining which specialists and skills are needed for an incoming task.
+- Breaking down features, bugs, review follow-ups, security mitigations, or cross-module initiatives into actionable tasks.
+- Prioritizing backlog work and mapping cross-service dependencies.
 
 ## Negative Activation Conditions
-- Do NOT activate for trivial single-line edits or read-only factual lookups (and use `refactoring-planning` specifically for behavior-preserving refactors).
+- Do NOT activate to modify application source code, write tests, or run implementation workflows.
+- Use `refactoring-planning` specifically for behavior-preserving refactoring 8-field briefs.
 
 ## Required Context
-- `AGENTS.md` (routing matrix & mandatory rules)
-- `docs/ai/context/CONTEXT_ENGINEERING_GUIDE.md` (minimal per-module context map)
-- `docs/ai/decisions/` (ADRs) and relevant module files
+- `AGENTS.md` and `.agents/rules/governance-boundaries.md`
+- `docs/ai/context/CONTEXT_ENGINEERING_GUIDE.md`
+- `docs/ai/decisions/` (ADRs) and target module files (read-only)
+- Related open/closed GitHub Issues and `TECH_DEBT_REGISTER.md`
 
 ## Execution Procedure
-1. Clarify the exact objective, acceptance criteria, and out-of-scope boundaries (ask the user if critical business requirements are ambiguous).
+1. Confirm objective, acceptance criteria, non-goals, and lifecycle state (`PROPOSED` → `DISCUSSION` → `ACCEPTED`).
 2. Map affected Maven modules and cross-service contracts (`api-gateway`, `.proto`, Kafka events, DB schema).
-3. Select the minimum required specialists and skills (do NOT invoke every specialist unnecessarily).
-4. Sequence steps considering dependencies (e.g., `shared/odc-common-lib` `.proto` → provider → consumer → `api-gateway` → tests → docs).
-5. Identify approval gates (breaking changes, DB migrations, Docker/CI edits, major refactors, dependency upgrades).
-6. Define concrete verification commands (`targeted-maven-check.sh`, `secret-scan.sh`, manual smoke checks) and rollback notes.
+3. Decompose work into small, cohesive, independently revertible human-implemented tasks.
+4. Sequence tasks by dependency (`shared/odc-common-lib` `.proto` → provider → consumer → `api-gateway` → human tests → docs/verification).
+5. Identify prerequisite approvals/blockers (breaking contracts, DB migrations, Docker/CI edits, `TD-001`/`TD-002` dependencies, non-prod perf test env `TD-011`).
+6. Assign priority, complexity (`S`/`M`/`L`/`XL`), verification strategy, and draft 10-field GitHub Issue payloads for `github-governance-publishing`.
 
 ## Expected Output
-- Concise, numbered implementation plan covering: scope, non-goals, affected modules, step sequence, approval gates, risks, and validation commands.
+- Dependency-ordered task table (scope, module, priority, complexity, blockers, acceptance criteria, verification strategy), approval gates, and draft GitHub Issue payloads.
 
 ## Validation Checklist
-- [ ] Every module/file cited verified in repo (no invented services/roles from `project-docs`).
-- [ ] Out-of-scope refactoring explicitly deferred to `TECH_DEBT_REGISTER.md`.
-- [ ] Verification strategy is concrete and honest about environment limits.
+- [ ] Every module/file cited verified in repo (zero invented `project-docs` services/roles).
+- [ ] Out-of-scope refactoring separated into standalone `refactoring-planning` proposals.
+- [ ] Zero application code modified.
 
 ## Stop Conditions
-- Stop and request user clarification or approval when business rules are ambiguous, multiple conflicting designs exist, or an approval gate applies.
+- Stop and surface open questions when business rules remain ambiguous or conflicting designs require a human architecture decision/ADR.
 
 ## Related Skills
-- `refactoring-planning`, `architecture-review`, `test-strategy`, `api-contract-review`
+- `requirement-analysis`, `refactoring-planning`, `architecture-review`, `test-strategy`, `github-governance-publishing`, `workflow-task-planning`

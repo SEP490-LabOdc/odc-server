@@ -1,5 +1,5 @@
 name: Feature Request
-description: Propose a new feature or API enhancement for odc-server
+description: Propose a new feature or API enhancement for odc-server (10-field governance schema)
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -25,26 +25,55 @@ body:
         - Cross-service
     validations:
       required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Impact / Priority Severity
+      options: [Critical, High, Medium, Low]
+    validations:
+      required: true
+  - type: dropdown
+    id: lifecycle
+    attributes:
+      label: Lifecycle Status
+      options: [PROPOSED, DISCUSSION, ACCEPTED, IMPLEMENTED, VERIFIED]
+    validations:
+      required: true
   - type: textarea
     id: goal
     attributes:
-      label: Objective & Business Value
-      placeholder: What problem does this solve? Which Role(s) use it?
+      label: Problem Description, Objective & Business Value
+      placeholder: What problem does this solve? Which Role(s) use it? What is the impact?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence, Affected Locations & Root Cause / Context
+      placeholder: Existing files/endpoints/contracts inspected (or "N/A — new capability")
+  - type: textarea
+    id: recommendation
+    attributes:
+      label: Recommended Solution & Contract Impact
+      placeholder: Proposed design, API/gRPC/Kafka/DB impact, and non-goals
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
       label: Acceptance Criteria & Edge Cases
-      placeholder: Concrete, testable requirements (happy path, errors, authz)
+      placeholder: Concrete, objectively testable requirements (happy path, errors, authz, idempotency)
     validations:
       required: true
   - type: textarea
-    id: contracts
+    id: dependencies
     attributes:
-      label: API / gRPC / Kafka / DB Impact
-      placeholder: New/updated endpoints, .proto messages, events, or entity fields
+      label: Dependencies & Related Issue/PR References
+      placeholder: Prerequisite issues/PRs/TD-NNN/ADR-NNNN, or "None"
   - type: textarea
-    id: out_of_scope
+    id: verification
     attributes:
-      label: Non-Goals / Out of Scope
+      label: Verification Strategy
+      placeholder: Required human tests, Maven checks, API/manual verification, SLO checks
+    validations:
+      required: true

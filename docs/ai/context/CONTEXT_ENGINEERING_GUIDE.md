@@ -11,14 +11,14 @@ Purpose: Keep AI sessions accurate, consistent, and token-efficient across long-
 
 ## 2. 8-Step Progressive Context Loading Protocol
 
-1. **Classify the task** (review, security audit, performance, refactor, feature, bug fix, debt, docs, PR).
+1. **Classify the governance task** (requirement analysis, task planning, code review, security audit, architecture review, performance review/testing, technical debt, progress review, governance docs).
 2. **Identify affected modules** using the minimal map in Section 3 below.
 3. **Apply governance rules** (`AGENTS.md` + matching `.agents/rules/*.md`, read on demand if not auto-injected).
 4. **Load module docs** from `docs/ai/architecture/PROJECT_OVERVIEW.md` (only the relevant rows/sections).
-5. **Activate matching skill(s)** from `.agents/skills/` (never load all 21 skills at once).
+5. **Activate matching skill(s)** from `.agents/skills/` (never load all 27 skills — 18 core + 9 workflow — at once).
 6. **Check related ADRs & debt** (`docs/ai/decisions/`, `docs/ai/technical-debt/TECH_DEBT_REGISTER.md`).
-7. **Inspect targeted source files** (the changed files, direct service/repository/controller/gRPC/event files, and their `application.yml`).
-8. **Expand only when dependencies require it** (e.g., if modifying `odc-common-lib` `.proto` files, inspect producers and consumers; if changing a REST path, check `api-gateway`).
+7. **Inspect targeted source files** (read-only: diffs, service/repository/controller/gRPC/event files, and `application.yml`).
+8. **Expand only when dependencies require it** (e.g., `odc-common-lib` `.proto` consumers/producers or `api-gateway` routes).
 
 ## 3. Per-Module Minimal Context Map
 

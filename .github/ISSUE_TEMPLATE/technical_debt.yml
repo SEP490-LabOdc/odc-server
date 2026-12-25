@@ -1,5 +1,5 @@
 name: Technical Debt
-description: Log a technical debt item aligned with docs/ai/technical-debt/TECH_DEBT_REGISTER.md
+description: Log a technical debt item aligned with docs/ai/technical-debt/TECH_DEBT_REGISTER.md (10-field governance schema)
 title: "[TechDebt]: "
 labels: ["tech-debt"]
 body:
@@ -33,6 +33,13 @@ body:
     validations:
       required: true
   - type: dropdown
+    id: lifecycle
+    attributes:
+      label: Lifecycle Status
+      options: [PROPOSED, DISCUSSION, ACCEPTED, IMPLEMENTED, VERIFIED]
+    validations:
+      required: true
+  - type: dropdown
     id: module
     attributes:
       label: Affected Module(s)
@@ -54,6 +61,7 @@ body:
         - domain-services/operation-service
         - odc-parent
         - docker/
+        - perf-tests/
         - .github/
         - .agents/
         - docs/ai/
@@ -63,14 +71,33 @@ body:
   - type: textarea
     id: evidence
     attributes:
-      label: Description, Evidence & Impact
-      placeholder: Exact file paths, locations (NO secret literals), and technical/business impact
+      label: Problem Description, Evidence, Root Cause & Impact
+      placeholder: Exact file paths, locations/metrics (NO secret literals), root cause if known, and technical/business impact
     validations:
       required: true
   - type: textarea
     id: recommendation
     attributes:
-      label: Recommended Action & Dependencies
-      placeholder: Incremental fix idea and prerequisite TD-NNN items or approvals
+      label: Recommended Solution & Priority Score (R,I,D,E)
+      placeholder: Incremental human remediation proposal and (R*3 + I*2 + D) / E score
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      placeholder: Objective, testable criteria proving the debt item is resolved
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies & Related Issue/PR/TD/ADR References
+      placeholder: Prerequisite TD-NNN/ADR-NNNN/issues/PRs, or "None"
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification Strategy
+      placeholder: Exact checks, tests, or performance retests proving resolution
     validations:
       required: true

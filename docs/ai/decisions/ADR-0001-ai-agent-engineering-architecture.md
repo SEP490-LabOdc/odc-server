@@ -1,6 +1,6 @@
 # ADR-0001: AI Agent Engineering Architecture (Google Antigravity Native Setup)
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0002 (native platform layout retained; autonomous implementation operating model superseded)
 - **Date:** 2026-12-25
 - **Affected Modules:** Repository-wide (`AGENTS.md`, `.agents/`, `docs/ai/`, `.github/`)
 - **Related Debt / Issues:** None (baseline setup)

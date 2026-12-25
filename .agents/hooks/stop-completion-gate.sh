@@ -78,6 +78,10 @@ while idx < len(entries):
     else:
         idx += 1
 
+GOV_PATH_RE = re.compile(
+    r"^(?:AGENTS\.md|\.github/pull_request_template\.md|\.agents/(?:hooks\.json|(?:rules|skills|scripts|hooks)/.+)|docs/ai/.+|\.github/ISSUE_TEMPLATE/.+|perf-tests/.+)$"
+)
+
 sensitive_exact = {
     ".env", ".env.local", ".env.dev", ".env.prod", ".env.staging",
     "firebase-service-account.json", "acme.json",
@@ -101,6 +105,9 @@ conflict_re = re.compile(r"^(<{7} |>{7} )", re.MULTILINE)
 
 issues = []
 for rel in paths:
+    rel_norm = rel.replace("\\", "/").lstrip("./")
+    if not GOV_PATH_RE.match(rel_norm):
+        issues.append(f"{rel_norm}: non-governance/application file modified or created (prohibited by AI Engineering Governance Assistant)")
     full = os.path.join(repo_root, rel)
     if not os.path.isfile(full):
         continue

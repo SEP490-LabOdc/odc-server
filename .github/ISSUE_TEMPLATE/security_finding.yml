@@ -1,5 +1,5 @@
 name: Security Finding
-description: Track a security vulnerability or hardening task (NEVER paste real secrets!)
+description: Track a redacted security vulnerability or hardening task (NEVER paste real secrets!)
 title: "[Security]: "
 labels: ["security"]
 body:
@@ -27,6 +27,7 @@ body:
         - domain-services/operation-service
         - docker/ / docker/traefik/
         - .github/workflows/
+        - Repository settings / Governance
         - Cross-service
     validations:
       required: true
@@ -41,19 +42,21 @@ body:
     id: verification_status
     attributes:
       label: Verification Status
-      options:
-        - Confirmed
-        - Hypothesis
+      options: [Confirmed, Hypothesis]
     validations:
       required: true
   - type: dropdown
     id: confidence
     attributes:
       label: Confidence
-      options:
-        - High
-        - Medium
-        - Low
+      options: [High, Medium, Low]
+    validations:
+      required: true
+  - type: dropdown
+    id: lifecycle
+    attributes:
+      label: Lifecycle Status
+      options: [PROPOSED, DISCUSSION, ACCEPTED, IMPLEMENTED, VERIFIED]
     validations:
       required: true
   - type: input
@@ -64,13 +67,37 @@ body:
   - type: textarea
     id: details
     attributes:
-      label: Redacted Evidence & Impact
+      label: Problem Description, Redacted Evidence & Impact
       placeholder: File path, line/key, attack scenario, and impact (NO secret values)
     validations:
       required: true
   - type: textarea
+    id: root_cause
+    attributes:
+      label: Root Cause (when established)
+      placeholder: Confirmed root cause or "Not yet established"
+  - type: textarea
     id: mitigation
     attributes:
-      label: Recommended Mitigation & Verification Strategy
+      label: Recommended Remediation (for human implementation)
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      placeholder: Objective, testable security criteria confirming exposure is eliminated
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies & Related Issue/PR References
+      placeholder: Prerequisite TD-NNN/ADR-NNNN/issues/PRs, or "None"
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification Strategy
+      placeholder: Secret scan, authz negative test, config check, or targeted retest
     validations:
       required: true

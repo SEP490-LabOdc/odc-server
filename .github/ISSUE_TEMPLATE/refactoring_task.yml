@@ -1,13 +1,13 @@
-name: Refactoring Task
-description: Propose an incremental, behavior-preserving refactoring task
+name: Refactoring Proposal
+description: Propose an incremental, behavior-preserving refactoring task (8-field brief + 10-field governance schema)
 title: "[Refactor]: "
 labels: ["refactor"]
 body:
   - type: input
     id: debt_id
     attributes:
-      label: Related Technical Debt ID / ADR
-      placeholder: e.g., TD-005 / ADR-0002 / None
+      label: Related Technical Debt ID / ADR / Issue/PR References
+      placeholder: e.g., TD-005 / ADR-0002 / #123 / None
   - type: dropdown
     id: module
     attributes:
@@ -28,34 +28,55 @@ body:
         - domain-services/notification-service
         - domain-services/payment-service
         - domain-services/operation-service
-        - Cross-service (major — requires approval)
+        - Cross-service (major — requires human decision)
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity / Priority Impact
+      options: [Critical, High, Medium, Low]
+    validations:
+      required: true
+  - type: dropdown
+    id: lifecycle
+    attributes:
+      label: Lifecycle Status
+      options: [PROPOSED, DISCUSSION, ACCEPTED, IMPLEMENTED, VERIFIED]
     validations:
       required: true
   - type: textarea
     id: problem
     attributes:
-      label: Current Problem & Evidence
-      placeholder: Exact file paths, duplication, coupling, or complexity issue
+      label: Current Problem, Evidence, Root Cause & Impact
+      placeholder: Exact file paths, duplication/coupling/complexity evidence, root cause, and impact
     validations:
       required: true
   - type: textarea
     id: target
     attributes:
-      label: Target Improvement & Expected Behavior
-      placeholder: Measurable outcome and business behavior that must remain identical
+      label: Recommended Solution, Target Improvement & Expected Behavior
+      placeholder: Measurable outcome, incremental slices, and business invariants that must remain identical
     validations:
       required: true
   - type: textarea
     id: compat_risks
     attributes:
-      label: Compatibility Requirements & Risks
-      placeholder: REST, gRPC, Kafka, DB compatibility and regression risks
+      label: Compatibility Requirements, Dependencies & Risks
+      placeholder: REST, gRPC, Kafka, DB compatibility, TD-001 test prerequisite, and regression risks
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      placeholder: Objective, testable criteria proving behavior preservation and target improvement
     validations:
       required: true
   - type: textarea
     id: validation_rollback
     attributes:
-      label: Validation Approach & Rollback Strategy
-      placeholder: Characterization tests, Maven command, and clean revert plan
+      label: Verification Strategy & Rollback Strategy
+      placeholder: Required human characterization tests, Maven command, and clean revert plan
     validations:
       required: true
