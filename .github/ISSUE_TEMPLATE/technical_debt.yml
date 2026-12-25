@@ -1,0 +1,76 @@
+name: Technical Debt
+description: Log a technical debt item aligned with docs/ai/technical-debt/TECH_DEBT_REGISTER.md
+title: "[TechDebt]: "
+labels: ["tech-debt"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Architecture
+        - Security
+        - Performance
+        - Maintainability
+        - Reliability
+        - Testing
+        - Infrastructure
+        - Documentation
+    validations:
+      required: true
+  - type: dropdown
+    id: complexity
+    attributes:
+      label: Estimated Complexity
+      options: ["S (< 2h)", "M (0.5-2d)", "L (3-5d)", "XL (> 1w)"]
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options: [Critical, High, Medium, Low]
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected Module(s)
+      multiple: true
+      options:
+        - shared/odc-common
+        - shared/odc-common-lib
+        - infrastructure/api-gateway
+        - infrastructure/eureka-server
+        - infrastructure/config-server
+        - infrastructure/email-service
+        - infrastructure/file-service
+        - domain-services/user-service
+        - domain-services/company-service
+        - domain-services/checklist-service
+        - domain-services/project-service
+        - domain-services/notification-service
+        - domain-services/payment-service
+        - domain-services/operation-service
+        - odc-parent
+        - docker/
+        - .github/
+        - .agents/
+        - docs/ai/
+        - Repository-wide
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Description, Evidence & Impact
+      placeholder: Exact file paths, locations (NO secret literals), and technical/business impact
+    validations:
+      required: true
+  - type: textarea
+    id: recommendation
+    attributes:
+      label: Recommended Action & Dependencies
+      placeholder: Incremental fix idea and prerequisite TD-NNN items or approvals
+    validations:
+      required: true

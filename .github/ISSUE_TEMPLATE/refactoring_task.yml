@@ -1,0 +1,61 @@
+name: Refactoring Task
+description: Propose an incremental, behavior-preserving refactoring task
+title: "[Refactor]: "
+labels: ["refactor"]
+body:
+  - type: input
+    id: debt_id
+    attributes:
+      label: Related Technical Debt ID / ADR
+      placeholder: e.g., TD-005 / ADR-0002 / None
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected Module(s)
+      multiple: true
+      options:
+        - shared/odc-common
+        - shared/odc-common-lib
+        - infrastructure/api-gateway
+        - infrastructure/eureka-server
+        - infrastructure/config-server
+        - infrastructure/email-service
+        - infrastructure/file-service
+        - domain-services/user-service
+        - domain-services/company-service
+        - domain-services/checklist-service
+        - domain-services/project-service
+        - domain-services/notification-service
+        - domain-services/payment-service
+        - domain-services/operation-service
+        - Cross-service (major — requires approval)
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Current Problem & Evidence
+      placeholder: Exact file paths, duplication, coupling, or complexity issue
+    validations:
+      required: true
+  - type: textarea
+    id: target
+    attributes:
+      label: Target Improvement & Expected Behavior
+      placeholder: Measurable outcome and business behavior that must remain identical
+    validations:
+      required: true
+  - type: textarea
+    id: compat_risks
+    attributes:
+      label: Compatibility Requirements & Risks
+      placeholder: REST, gRPC, Kafka, DB compatibility and regression risks
+    validations:
+      required: true
+  - type: textarea
+    id: validation_rollback
+    attributes:
+      label: Validation Approach & Rollback Strategy
+      placeholder: Characterization tests, Maven command, and clean revert plan
+    validations:
+      required: true

@@ -1,0 +1,48 @@
+{
+  "session-context-loader": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "./hooks/session-context-check.sh",
+        "timeout": 5
+      }
+    ]
+  },
+  "edit-safety-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/pre-edit-safety-guard.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "command-safety-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/pre-command-safety-guard.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "completion-safety-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./hooks/stop-completion-gate.sh",
+        "timeout": 10
+      }
+    ]
+  }
+}
